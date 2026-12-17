@@ -7,9 +7,17 @@ import struct
 
 import pytest
 
-from custom_components.eastron_sdm630.modbus import crc16
-
 pytest_plugins = ["pytest_homeassistant_custom_component"]
+
+
+def crc16(data: bytes) -> int:
+    """Modbus RTU CRC16."""
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
+    return crc
 
 
 @pytest.fixture(autouse=True)

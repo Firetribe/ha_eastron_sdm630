@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
-import asyncio
-from datetime import timedelta
 import logging
 import math
+from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from modbus_connection import ModbusError, ModbusUnit
 
-from .const import (
-    DOMAIN,
-    INTER_REQUEST_DELAY,
-    MAX_GAP_REGISTERS,
-    MAX_REGISTERS_PER_READ,
-)
-from .modbus import ModbusClient, ModbusError, decode_float32
+from .connection import decode_float32
+from .const import DOMAIN, MAX_GAP_REGISTERS, MAX_REGISTERS_PER_READ
 from .registers import Register, build_read_blocks
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,8 +33,7 @@ class EastronSDMCoordinator(DataUpdateCoordinator[dict[str, float]]):
         self,
         hass: HomeAssistant,
         entry: EastronSDMConfigEntry,
-        client: ModbusClient,
-        slave: int,
+        unit: ModbusUnit,
         registers: list[Register],
         scan_interval: int,
     ) -> None:
@@ -50,8 +44,7 @@ class EastronSDMCoordinator(DataUpdateCoordinator[dict[str, float]]):
             name=f"{DOMAIN} {entry.title}",
             update_interval=timedelta(seconds=scan_interval),
         )
-        self.client = client
-        self.slave = slave
+        self.unit = unit
         self.registers = registers
         self._blocks = build_read_blocks(
             registers, MAX_REGISTERS_PER_READ, MAX_GAP_REGISTERS
@@ -62,16 +55,15 @@ class EastronSDMCoordinator(DataUpdateCoordinator[dict[str, float]]):
     async def _async_update_data(self) -> dict[str, float]:
         values: dict[str, float] = {}
         try:
-            for index, (start, count, members) in enumerate(self._blocks):
-                if index:
-                    await asyncio.sleep(INTER_REQUEST_DELAY)
-                raw = await self.client.read_input_registers(self.slave, start, count)
+            for start, count, members in self._blocks:
+                # Spacing between requests is handled by the shared connection.
+                raw = await self.unit.read_input_registers(start, count)
                 for reg in members:
                     value = decode_float32(raw, reg.address - start)
                     if (checked := self._plausible(reg, value)) is not None:
                         values[reg.key] = checked
-        except ModbusError as err:
-            raise UpdateFailed(str(err)) from err
+        except (ModbusError, OSError) as err:
+            raise UpdateFailed(f"{type(err).__name__}: {err}") from err
         self._last.update(values)
         return dict(self._last)
 

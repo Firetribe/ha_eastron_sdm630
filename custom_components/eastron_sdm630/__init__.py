@@ -1,34 +1,26 @@
-"""Eastron SDM (SDM630) via Modbus TCP / RTU over TCP, configured entirely in the UI."""
+"""Eastron SDM (SDM630) via Home Assistant's Modbus connections, configured in the UI."""
 
 from __future__ import annotations
 
 import logging
 
-from homeassistant.const import (
-    CONF_HOST,
-    CONF_PORT,
-    CONF_SCAN_INTERVAL,
-    Platform,
-)
+from homeassistant.components.modbus import async_get_unit
+from homeassistant.const import CONF_SCAN_INTERVAL, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
+from .connection import configure_unit, modbus_params
 from .const import (
-    CONF_CONNECT_DELAY,
     CONF_DEVICE_ID,
     CONF_MIGRATE,
-    CONF_PROTOCOL,
     CONF_REGISTERS,
     CONF_SLAVE,
-    CONF_TIMEOUT,
-    DEFAULT_CONNECT_DELAY,
     DEFAULT_SCAN_INTERVAL,
-    DEFAULT_TIMEOUT,
     DOMAIN,
-    PROTOCOL_TCP,
 )
 from .coordinator import EastronSDMConfigEntry, EastronSDMCoordinator
-from .modbus import ModbusClient
 from .registers import DEFAULT_REGISTER_KEYS, REGISTERS_BY_KEY
 
 _LOGGER = logging.getLogger(__name__)
@@ -54,22 +46,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: EastronSDMConfigEntry) -
     _async_remove_unselected_entities(hass, entry, set(keys))
     _async_cleanup_own_device(hass, entry, conf.get(CONF_DEVICE_ID))
 
-    client = ModbusClient(
-        conf[CONF_HOST],
-        conf[CONF_PORT],
-        conf.get(CONF_PROTOCOL, PROTOCOL_TCP),
-        conf.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
-        conf.get(CONF_CONNECT_DELAY, DEFAULT_CONNECT_DELAY),
-    )
+    try:
+        # Shared connection owned by HA's modbus integration; released on unload.
+        unit = async_get_unit(hass, entry, modbus_params(conf), int(conf[CONF_SLAVE]))
+    except HomeAssistantError as err:
+        # Same gateway already in use with other link settings (e.g. TCP vs RTU).
+        raise ConfigEntryError(str(err)) from err
+    configure_unit(unit, conf)
+
     coordinator = EastronSDMCoordinator(
         hass,
         entry,
-        client,
-        conf[CONF_SLAVE],
+        unit,
         registers,
         conf.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
     )
-    entry.async_on_unload(client.close)
     # Raises ConfigEntryNotReady if the meter is unreachable -> HA retries later.
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
@@ -94,8 +85,8 @@ def _async_migrate_yaml_entities(
 ) -> None:
     """Take over the entity IDs of old YAML modbus sensors.
 
-    The old registry entry is removed and a new one with exactly the same
-    entity ID is created for our sensor. Recorder, long-term statistics, the
+    The old registry entry is removed and our sensor's entry gets exactly the
+    same entity ID. Recorder, long-term statistics, the
     energy dashboard and InfluxDB are keyed by entity ID and therefore continue
     without a break. Whether the YAML sensors are really gone is checked
     beforehand in the config/options flow.
@@ -120,23 +111,27 @@ def _async_migrate_yaml_entities(
             )
             continue
         uid = unique_id_for(entry, key)
-        if current := ent_reg.async_get_entity_id("sensor", DOMAIN, uid):
-            ent_reg.async_remove(current)
-        new = ent_reg.async_get_or_create(
-            "sensor",
-            DOMAIN,
-            uid,
-            config_entry=entry,
-            suggested_object_id=old_entity_id.split(".", 1)[1],
-        )
-        if new.entity_id != old_entity_id:
-            _LOGGER.error(
-                "Taking over %s failed, new entity ID is %s",
-                old_entity_id,
-                new.entity_id,
-            )
-        else:
-            _LOGGER.info("Took over %s (%s)", old_entity_id, key)
+        current = ent_reg.async_get_entity_id("sensor", DOMAIN, uid)
+        if current is None:
+            current = ent_reg.async_get_or_create(
+                "sensor",
+                DOMAIN,
+                uid,
+                config_entry=entry,
+                suggested_object_id=old_entity_id.split(".", 1)[1],
+            ).entity_id
+        if current != old_entity_id:
+            # Rename our own entry instead of deleting and re-creating it:
+            # HA restores a deleted entry with its previous entity ID, which
+            # made the takeover fail in 0.1.0. The recorder logs that it cannot
+            # migrate the short history of `current`, because the old ID is in
+            # use; the sensor then simply continues writing to the old ID.
+            try:
+                ent_reg.async_update_entity(current, new_entity_id=old_entity_id)
+            except ValueError as err:
+                _LOGGER.error("Taking over %s failed: %s", old_entity_id, err)
+                continue
+        _LOGGER.info("Took over %s (%s)", old_entity_id, key)
 
     # One-time action: remove the mapping from the options.
     new_options = {**entry.options}
@@ -166,6 +161,6 @@ def _async_cleanup_own_device(
     dev_reg = dr.async_get(hass)
     if dev_reg.async_get(target_device_id) is None:
         return  # Target device missing -> sensors fall back to own device
-    own = dev_reg.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    own = dev_reg.async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
     if own is not None:
-        dev_reg.async_update_device(own.id, remove_config_entry_id=entry.entry_id)
+        dev_reg.async_remove_device(own.id)

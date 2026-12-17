@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-
+from homeassistant.components.modbus import async_get_temporary_unit
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -14,8 +14,12 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er, selector
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import selector
+from modbus_connection import ModbusError
 
+from .connection import configure_unit, modbus_params
 from .const import (
     CONF_CONNECT_DELAY,
     CONF_DEVICE_ID,
@@ -35,7 +39,6 @@ from .const import (
     PROTOCOL_TCP,
     default_name_prefix,
 )
-from .modbus import ModbusClient, ModbusError
 from .registers import DEFAULT_REGISTER_KEYS, REGISTERS, REGISTERS_BY_KEY
 
 MODBUS_DOMAIN = "modbus"
@@ -143,20 +146,19 @@ def _migrate_schema(keys: list[str]) -> vol.Schema:
 # --------------------------------------------------------------------------
 
 
-async def _test_connection(conf: dict[str, Any]) -> str | None:
-    client = ModbusClient(
-        conf[CONF_HOST],
-        conf[CONF_PORT],
-        conf[CONF_PROTOCOL],
-        conf[CONF_TIMEOUT],
-        conf[CONF_CONNECT_DELAY],
-    )
+async def _test_connection(hass: HomeAssistant, conf: dict[str, Any]) -> str | None:
+    """Read register 0x0000 once through HA's Modbus connections."""
     try:
-        await client.read_input_registers(conf[CONF_SLAVE], 0x0000, 2)
-    except ModbusError:
+        async with async_get_temporary_unit(
+            hass, modbus_params(conf), int(conf[CONF_SLAVE])
+        ) as unit:
+            configure_unit(unit, conf)
+            await unit.read_input_registers(0x0000, 2)
+    except (ModbusError, OSError):
         return "cannot_connect"
-    finally:
-        await client.close()
+    except HomeAssistantError:
+        # The gateway is already used with different link settings.
+        return "device_in_use"
     return None
 
 
@@ -219,7 +221,7 @@ class EastronSDMConfigFlow(ConfigFlow, domain=DOMAIN):
                 f"{user_input[CONF_HOST]}:{user_input[CONF_PORT]}:{user_input[CONF_SLAVE]}"
             )
             self._abort_if_unique_id_configured()
-            if (error := await _test_connection(user_input)) is None:
+            if (error := await _test_connection(self.hass, user_input)) is None:
                 self._data = user_input
                 return await self.async_step_registers()
             errors["base"] = error
@@ -314,7 +316,7 @@ class EastronSDMOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            if (error := await _test_connection(user_input)) is None:
+            if (error := await _test_connection(self.hass, user_input)) is None:
                 return self._save(user_input)
             errors["base"] = error
         return self.async_show_form(

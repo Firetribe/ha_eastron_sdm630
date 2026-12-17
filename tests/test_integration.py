@@ -4,7 +4,8 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.eastron_sdm630.const import (
@@ -100,8 +101,8 @@ async def test_full_flow_with_device_and_migration(hass: HomeAssistant, fake_met
 
     # All attached to the heat pump, but the integration does not "own" the device
     assert {e.device_id for e in entities.values()} == {wp.id}
-    assert entry.entry_id not in dr.async_get(hass).async_get(wp.id).config_entries
-    assert dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)}) is None
+    assert dr.async_get(hass).async_get(wp.id).config_entry_id != entry.entry_id
+    assert dr.async_get(hass).async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id) is None
 
     assert hass.states.get("sensor.wp_total_power").state == "1600"
     assert hass.states.get("sensor.wp_total_consumption").state == "12345.67"
@@ -120,7 +121,7 @@ async def test_full_flow_with_device_and_migration(hass: HomeAssistant, fake_met
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    own = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    own = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
     assert own is not None and own.name == "WP Zähler"
     assert ent_reg.async_get("sensor.wp_total_power").device_id == own.id
     assert hass.states.get("sensor.wp_total_power").state == "1600"
@@ -140,7 +141,7 @@ async def test_full_flow_with_device_and_migration(hass: HomeAssistant, fake_met
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "device"})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {CONF_DEVICE_ID: wp.id})
     await hass.async_block_till_done()
-    assert dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)}) is None
+    assert dr.async_get(hass).async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id) is None
     assert ent_reg.async_get("sensor.wp_total_power").device_id == wp.id
 
 
@@ -201,3 +202,38 @@ async def test_english_names_and_default_prefix(hass: HomeAssistant, fake_meter)
     state = hass.states.get("sensor.vorratsraum_wp_energy_meter_l1_voltage")
     assert state is not None
     assert state.attributes["friendly_name"] == "Vorratsraum WP Energy meter L1 voltage"
+
+
+async def test_takeover_via_options_for_existing_entity(hass: HomeAssistant, fake_meter) -> None:
+    """Regression test for 0.1.0: taking over an ID for an entity that already exists."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="SDM",
+        data={k: v for k, v in _conn(fake_meter.port).items() if k != CONF_NAME},
+        options={CONF_REGISTERS: ["import_energy"], CONF_SCAN_INTERVAL: 5},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    ent_reg = er.async_get(hass)
+    assert ent_reg.async_get("sensor.sdm_total_import") is not None
+
+    _make_old_yaml_entities(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "migrate"})
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"import_energy": "sensor.wp_total_consumption"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+    reg_entry = ent_reg.async_get("sensor.wp_total_consumption")
+    assert reg_entry is not None and reg_entry.platform == DOMAIN
+    assert ent_reg.async_get("sensor.sdm_total_import") is None
+    assert hass.states.get("sensor.wp_total_consumption").state == "12345.67"
+    assert "migrate" not in entry.options
+
+    # Survives a reload (the deleted-entry restore was the 0.1.0 bug)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert ent_reg.async_get("sensor.wp_total_consumption").platform == DOMAIN

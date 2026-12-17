@@ -101,7 +101,8 @@
       "cannot_connect": "Keine Antwort vom Zähler. Host, Port, Protokoll und Slave-ID prüfen.",
       "no_registers": "Bitte mindestens einen Messwert wählen.",
       "duplicate_entity": "Eine alte Entität wurde mehreren Messwerten zugeordnet.",
-      "yaml_still_active": "Diese Sensoren werden noch von der YAML-Konfiguration bereitgestellt: {entities}. Erst die YAML-Sensoren entfernen und HA neu starten."
+      "yaml_still_active": "Diese Sensoren werden noch von der YAML-Konfiguration bereitgestellt: {entities}. Erst die YAML-Sensoren entfernen und HA neu starten.",
+      "device_in_use": "Das Gateway wird in Home Assistant bereits mit anderen Einstellungen genutzt (z. B. Modbus TCP statt RTU over TCP). Bitte dasselbe Protokoll wie die bestehende Verbindung verwenden."
     },
     "abort": {
       "already_configured": "Dieser Zähler (Host, Port, Slave-ID) ist bereits eingerichtet."
@@ -212,7 +213,8 @@
       "cannot_connect": "Keine Antwort vom Zähler. Host, Port, Protokoll und Slave-ID prüfen.",
       "no_registers": "Bitte mindestens einen Messwert wählen.",
       "duplicate_entity": "Eine alte Entität wurde mehreren Messwerten zugeordnet.",
-      "yaml_still_active": "Diese Sensoren werden noch von der YAML-Konfiguration bereitgestellt: {entities}. Erst die YAML-Sensoren entfernen und HA neu starten."
+      "yaml_still_active": "Diese Sensoren werden noch von der YAML-Konfiguration bereitgestellt: {entities}. Erst die YAML-Sensoren entfernen und HA neu starten.",
+      "device_in_use": "Das Gateway wird in Home Assistant bereits mit anderen Einstellungen genutzt (z. B. Modbus TCP statt RTU over TCP). Bitte dasselbe Protokoll wie die bestehende Verbindung verwenden."
     },
     "abort": {
       "nothing_to_migrate": "Keine Entität ausgewählt, nichts geändert."

@@ -101,7 +101,8 @@
       "cannot_connect": "No response from the meter.",
       "no_registers": "Select at least one value.",
       "duplicate_entity": "An old entity was assigned to several values.",
-      "yaml_still_active": "Still provided by YAML: {entities}. Remove the YAML sensors and restart HA first."
+      "yaml_still_active": "Still provided by YAML: {entities}. Remove the YAML sensors and restart HA first.",
+      "device_in_use": "The gateway is already used by Home Assistant with different settings (e.g. Modbus TCP instead of RTU over TCP). Use the same protocol as the existing connection."
     },
     "abort": {
       "already_configured": "This meter is already configured."
@@ -212,7 +213,8 @@
       "cannot_connect": "No response from the meter.",
       "no_registers": "Select at least one value.",
       "duplicate_entity": "An old entity was assigned to several values.",
-      "yaml_still_active": "Still provided by YAML: {entities}. Remove the YAML sensors and restart HA first."
+      "yaml_still_active": "Still provided by YAML: {entities}. Remove the YAML sensors and restart HA first.",
+      "device_in_use": "The gateway is already used by Home Assistant with different settings (e.g. Modbus TCP instead of RTU over TCP). Use the same protocol as the existing connection."
     },
     "abort": {
       "nothing_to_migrate": "Nothing selected, nothing changed."

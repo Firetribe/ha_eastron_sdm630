@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-17
+
+### Changed
+
+- The meter is now read through Home Assistant's own Modbus connections (`async_get_unit`):
+  it appears under *Settings → Connectivity → Modbus*, and integrations using the same gateway
+  share one connection. The built-in Modbus client was removed.
+- Requires Home Assistant 2026.11 or newer.
+- Setup and options show a clear error if the gateway is already used with a different protocol.
+
+### Fixed
+
+- Taking over an old YAML sensor's entity ID failed when the integration's entity already
+  existed (e.g. via *Options → Take over old YAML sensors*): Home Assistant restored the entity's
+  previous ID. The existing entity is now renamed instead.
+- Removed use of device registry calls deprecated in Home Assistant 2026.11.
+
 ## [0.1.0] - 2026-12-17
 
 First public version.
@@ -30,4 +47,5 @@ First public version.
 - Own icon in light and dark variants (shown from Home Assistant 2026.3 on).
 - Tests with a simulated SDM630, GitHub Actions for hassfest, HACS validation and tests.
 
+[0.1.1]: https://github.com/Firetribe/ha_eastron_sdm630/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Firetribe/ha_eastron_sdm630/releases/tag/v0.1.0
