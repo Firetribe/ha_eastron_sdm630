@@ -1,4 +1,4 @@
-"""Konfigurations- und Optionsdialog."""
+"""Config and options flow."""
 
 from __future__ import annotations
 
@@ -26,7 +26,6 @@ from .const import (
     CONF_SLAVE,
     CONF_TIMEOUT,
     DEFAULT_CONNECT_DELAY,
-    DEFAULT_NAME_PREFIX,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SLAVE,
@@ -34,6 +33,7 @@ from .const import (
     DOMAIN,
     PROTOCOL_RTU_OVER_TCP,
     PROTOCOL_TCP,
+    default_name_prefix,
 )
 from .modbus import ModbusClient, ModbusError
 from .registers import DEFAULT_REGISTER_KEYS, REGISTERS, REGISTERS_BY_KEY
@@ -42,14 +42,14 @@ MODBUS_DOMAIN = "modbus"
 
 
 # --------------------------------------------------------------------------
-# Schemata
+# Schemas
 # --------------------------------------------------------------------------
 
 
 def _connection_schema(defaults: dict[str, Any], with_name: bool) -> vol.Schema:
     fields: dict[Any, Any] = {}
     if with_name:
-        fields[vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "Eastron SDM630"))] = str
+        fields[vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "Eastron SDM"))] = str
     fields.update(
         {
             vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
@@ -88,10 +88,9 @@ def _registers_schema(defaults: dict[str, Any]) -> vol.Schema:
                 default=defaults.get(CONF_REGISTERS, DEFAULT_REGISTER_KEYS),
             ): selector.SelectSelector(
                 selector.SelectSelectorConfig(
-                    options=[
-                        selector.SelectOptionDict(value=r.key, label=r.label)
-                        for r in REGISTERS
-                    ],
+                    # Labels come from translations: selector.registers.options.<key>
+                    options=[r.key for r in REGISTERS],
+                    translation_key=CONF_REGISTERS,
                     multiple=True,
                     mode=selector.SelectSelectorMode.LIST,
                 )
@@ -109,7 +108,7 @@ def _registers_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _device_schema(defaults: dict[str, Any]) -> vol.Schema:
+def _device_schema(defaults: dict[str, Any], default_prefix: str) -> vol.Schema:
     return vol.Schema(
         {
             vol.Optional(
@@ -119,7 +118,7 @@ def _device_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_NAME_PREFIX,
                 description={
-                    "suggested_value": defaults.get(CONF_NAME_PREFIX, DEFAULT_NAME_PREFIX)
+                    "suggested_value": defaults.get(CONF_NAME_PREFIX, default_prefix)
                 },
             ): str,
         }
@@ -127,17 +126,20 @@ def _device_schema(defaults: dict[str, Any]) -> vol.Schema:
 
 
 def _migrate_schema(keys: list[str]) -> vol.Schema:
-    """Ein Auswahlfeld je gewähltem Register: welche alte YAML-Entität übernehmen?"""
+    """One selector per chosen register: which old YAML entity to take over?
+
+    Field labels come from translations (step.migrate.data.<key>).
+    """
     entity_sel = selector.EntitySelector(
         selector.EntitySelectorConfig(integration=MODBUS_DOMAIN, domain="sensor")
     )
     return vol.Schema(
-        {vol.Optional(REGISTERS_BY_KEY[k].name): entity_sel for k in keys}
+        {vol.Optional(k): entity_sel for k in keys if k in REGISTERS_BY_KEY}
     )
 
 
 # --------------------------------------------------------------------------
-# Hilfsfunktionen
+# Helpers
 # --------------------------------------------------------------------------
 
 
@@ -169,10 +171,10 @@ def _has_modbus_sensors(hass: HomeAssistant) -> bool:
 def _parse_migration(
     hass: HomeAssistant, keys: list[str], user_input: dict[str, Any]
 ) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
-    """Liefert (mapping key->entity_id, errors, placeholders)."""
+    """Return (mapping key->entity_id, errors, placeholders)."""
     mapping: dict[str, str] = {}
     for key in keys:
-        if entity_id := user_input.get(REGISTERS_BY_KEY[key].name):
+        if entity_id := user_input.get(key):
             mapping[key] = entity_id
     if not mapping:
         return mapping, {}, {}
@@ -194,8 +196,8 @@ def _parse_migration(
 # --------------------------------------------------------------------------
 
 
-class SDM630ConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Einrichtung über die UI."""
+class EastronSDMConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up via the UI."""
 
     VERSION = 1
 
@@ -205,8 +207,8 @@ class SDM630ConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> SDM630OptionsFlow:
-        return SDM630OptionsFlow()
+    def async_get_options_flow(config_entry: ConfigEntry) -> EastronSDMOptionsFlow:
+        return EastronSDMOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -251,7 +253,10 @@ class SDM630ConfigFlow(ConfigFlow, domain=DOMAIN):
             if _has_modbus_sensors(self.hass):
                 return await self.async_step_migrate()
             return self._create()
-        return self.async_show_form(step_id="device", data_schema=_device_schema({}))
+        return self.async_show_form(
+            step_id="device",
+            data_schema=_device_schema({}, default_name_prefix(self.hass)),
+        )
 
     async def async_step_migrate(
         self, user_input: dict[str, Any] | None = None
@@ -286,8 +291,8 @@ class SDM630ConfigFlow(ConfigFlow, domain=DOMAIN):
 # --------------------------------------------------------------------------
 
 
-class SDM630OptionsFlow(OptionsFlowWithReload):
-    """Nachträgliche Änderungen; jede Änderung lädt die Integration neu."""
+class EastronSDMOptionsFlow(OptionsFlowWithReload):
+    """Later changes; every change reloads the integration."""
 
     @property
     def _current(self) -> dict[str, Any]:
@@ -345,7 +350,8 @@ class SDM630OptionsFlow(OptionsFlowWithReload):
                 }
             )
         return self.async_show_form(
-            step_id="device", data_schema=_device_schema(self._current)
+            step_id="device",
+            data_schema=_device_schema(self._current, default_name_prefix(self.hass)),
         )
 
     async def async_step_migrate(

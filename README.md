@@ -1,101 +1,105 @@
-# Eastron SDM630 (Modbus) für Home Assistant
+# Eastron SDM for Home Assistant
 
-Custom-Integration für den Eastron SDM630 über **Modbus TCP** oder **Modbus RTU over TCP**
-(RS485-Gateway). Alles wird in der UI eingerichtet: Verbindung, Messwerte, Abfrageintervall
-und Gerätezuordnung. YAML ist nicht mehr nötig.
+Custom integration for the Eastron SDM630 energy meter via **Modbus TCP** or **Modbus RTU over TCP**
+(RS485 gateway). Everything is set up in the UI: connection, measured values, scan interval and
+device assignment. No YAML required.
 
-## Funktionen
+## Features
 
-- Config Flow: Host, Port, Protokoll, Slave-ID, Timeout, Wartezeit nach Verbindungsaufbau
-  (entspricht `delay` der YAML-Konfiguration). Beim Einrichten wird einmal testweise gelesen.
-- 53 Messwerte des SDM630 zur Auswahl (Spannungen, Ströme, Wirk-/Schein-/Blindleistung,
-  Leistungsfaktor, Frequenz, THD, Energiezähler gesamt und je Phase).
-- Gewählte Register werden zu möglichst wenigen Anfragen gebündelt (Standardauswahl: **eine**
-  Anfrage pro Zyklus).
-- **Gerätezuordnung**: Sensoren können einem vorhandenen Gerät zugeordnet werden, z. B. der
-  Wärmepumpe aus der Luxtronik-Integration. Ohne Auswahl entsteht ein eigenes Gerät
-  „Eastron SDM630“.
-- **Übernahme alter YAML-Sensoren**: Die neue Entität bekommt exakt die Entity-ID des bisherigen
-  YAML-Sensors, dadurch laufen Verlauf, Langzeitstatistik, Energie-Dashboard und InfluxDB ohne Bruch
-  weiter.
-- Optionen (Zahnrad an der Integration): Messwerte/Intervall, Gerätezuordnung, Verbindung,
-  Übernahme alter Sensoren. Jede Änderung lädt die Integration neu.
-- Plausibilitätsfilter: NaN/Inf werden verworfen, Zählerstände dürfen nicht sinken oder um mehr als
-  1000 kWh springen (typische SDM-Lesefehler wie „0 kWh“ landen so nicht in der Statistik). Bleibt ein
-  niedrigerer Wert 10 Abfragen lang stehen (Zählertausch), wird er übernommen.
-- Kein pymodbus: eigener kleiner Modbus-Client, damit es keinen Versionskonflikt mit der
-  eingebauten Modbus-Integration gibt.
+- Config flow: host, port, protocol, slave ID, timeout and delay after connecting (same as `delay`
+  in the YAML modbus configuration). A test read is performed during setup.
+- 53 SDM630 values to choose from (voltages, currents, active/apparent/reactive power, power factor,
+  frequency, THD, total and per-phase energy counters).
+- Selected registers are bundled into as few requests as possible (default selection: **one**
+  request per cycle).
+- **Device assignment**: sensors can be attached to an existing device, e.g. a heat pump from the
+  Luxtronik integration. Without a selection, a separate device (model SDM630) is created.
+- **Take over old YAML sensors**: the new entity gets exactly the entity ID of the previous YAML
+  sensor, so history, long-term statistics, the energy dashboard and InfluxDB continue seamlessly.
+- Options (cog wheel on the integration): values/interval, device assignment, connection, take over
+  old sensors. Every change reloads the integration.
+- Plausibility filter: NaN/Inf values are discarded, energy counters must not decrease or jump by
+  more than 1000 kWh (typical SDM read glitches such as "0 kWh" therefore don't end up in the
+  statistics). If a lower value persists for 10 polls (meter replacement), it is accepted.
+- No pymodbus: a small built-in Modbus client avoids version conflicts with Home Assistant's own
+  Modbus integration.
+- Own icon in light and dark variants (`custom_components/eastron_sdm630/brand/`, shown from Home
+  Assistant 2026.3 on; SVG sources in `assets/`).
+- Fully translated (English, German): setup dialogs and entity names follow the language of your
+  Home Assistant instance, e.g. "L1 voltage" / "L1 Spannung".
 
 ## Installation
 
-**Manuell:** Ordner `custom_components/eastron_sdm630` nach `/config/custom_components/` kopieren,
-Home Assistant neu starten, dann *Einstellungen → Geräte & Dienste → Integration hinzufügen →
-„Eastron SDM630 (Modbus)“*.
+**HACS:** In HACS open *⋮ → Custom repositories* (top right), add
+`https://github.com/Firetribe/ha_eastron_sdm630` with type **Integration**, then download
+"Eastron SDM" and restart Home Assistant.
 
-**HACS:** In HACS oben rechts *⋮ → Benutzerdefinierte Repositories* öffnen,
-`https://github.com/Firetribe/ha_eastron_sdm630` mit Typ **Integration** hinzufügen, dann
-„Eastron SDM630 (Modbus)“ herunterladen und HA neu starten.
+**Manual:** Copy the folder `custom_components/eastron_sdm630` to `/config/custom_components/`,
+restart Home Assistant, then go to *Settings → Devices & services → Add integration →
+"Eastron SDM"*.
 
-## Umstieg von der YAML-Konfiguration (History erhalten)
+## Migrating from a YAML configuration (keeping history)
 
-Reihenfolge ist wichtig, sonst liefern YAML und Integration kurz parallel:
+The order matters, otherwise YAML and the integration briefly provide the same values in parallel:
 
-1. Notieren, welche Entity-IDs die YAML-Sensoren aktuell haben (Einstellungen → Entitäten, Filter
-   „Modbus“). Zuordnung zur bisherigen `modbus_eastron.yaml`:
+1. Note the entity IDs your YAML sensors currently have (Settings → Entities, filter "Modbus").
+   Register mapping of the default selection:
 
-   | YAML `unique_id`        | Messwert in der Integration |
-   |-------------------------|-----------------------------|
-   | `sdm_p1_to_n` … `p3`    | L1/L2/L3 Spannung           |
-   | `sdm_p1_current` … `p3` | L1/L2/L3 Strom              |
-   | `sdm_p1_power` … `p3`   | L1/L2/L3 Leistung           |
-   | `sdm_total_power`       | Leistung gesamt             |
-   | `sdm_total_current`     | Strom Summe                 |
-   | `sdm_total_consumption` | Bezug gesamt                |
+   | Register | Value in this integration |
+   |----------|---------------------------|
+   | `0x0000` / `0x0002` / `0x0004` | L1/L2/L3 voltage |
+   | `0x0006` / `0x0008` / `0x000A` | L1/L2/L3 current |
+   | `0x000C` / `0x000E` / `0x0010` | L1/L2/L3 power |
+   | `0x0030` | Current sum |
+   | `0x0034` | Total power |
+   | `0x0046` | Frequency |
+   | `0x0048` | Total import |
 
-2. `modbus_eastron.yaml` aus `integrations/` herausnehmen (umbenennen oder verschieben) und HA
-   **neu starten**. Die alten Sensoren erscheinen danach als „nicht mehr bereitgestellt“; ihre
-   Registry-Einträge und ihr Verlauf bleiben.
-3. Integration hinzufügen. Im letzten Schritt **„Alte YAML-Sensoren übernehmen“** zu jedem Messwert
-   den alten Sensor auswählen. Der Dialog lehnt ab, solange ein alter Sensor noch aktiv ist.
-4. Fertig: Die alten Registry-Einträge werden gelöscht, die neuen Sensoren erhalten deren
-   Entity-IDs. Recorder-Includes, InfluxDB, Energie-Dashboard, Automationen und Dashboards bleiben
-   unverändert gültig.
+2. Remove the SDM630 sensors from your YAML configuration (e.g. move the package file out of the
+   packages folder) and **restart** Home Assistant. The old sensors now show up as "no longer
+   provided"; their registry entries and history remain.
+3. Add the integration. In the last step, **"Take over old YAML sensors"**, pick the old sensor for
+   each value. The dialog refuses as long as an old sensor is still active.
+4. Done: the old registry entries are deleted and the new sensors receive their entity IDs.
+   Recorder includes, InfluxDB, the energy dashboard, automations and dashboards keep working
+   unchanged.
 
-Die Übernahme geht auch später über *Optionen → Alte YAML-Sensoren übernehmen*. Dann existieren
-die neuen Entitäten schon unter eigener ID; ihr kurzer Verlauf unter dieser ID bleibt verwaist zurück
-(wird nach `purge_keep_days` gelöscht). Deshalb besser gleich bei der Einrichtung übernehmen.
+The takeover is also available later via *Options → Take over old YAML sensors*. In that case the
+new entities already exist under their own IDs; their short history under those IDs is left behind
+as orphaned data (removed after `purge_keep_days`). It is therefore best to take over the sensors
+during the initial setup.
 
-Was sich ändert: der **Anzeigename** (z. B. „Vorratsraum WP Stromzähler Bezug gesamt“ statt
-„WP Total Consumption“). In InfluxDB ändert sich dadurch der Tag `friendly_name`, die Messung
-(`entity_id`) bleibt dieselbe.
+What changes is the **display name** (e.g. "Heat pump Energy meter Total import" instead of
+"WP Total Consumption"). In InfluxDB this changes the `friendly_name` tag; the measurement
+(`entity_id`) stays the same.
 
-## Gerätezuordnung: wie und wo die Grenzen sind
+## Device assignment: how it works and its limits
 
-Die Sensoren werden über das Feld `device_entry` an das gewählte Gerät gehängt. Das ist derselbe
-Mechanismus, den die HA-eigenen Helfer (Ableitung, Integral, Template …) nutzen.
+The sensors are attached to the chosen device via the entity's `device_entry`. This is the same
+mechanism Home Assistant's own helpers (derivative, integral, template, …) use.
 
-- Die Integration wird **nicht** Mitbesitzer des fremden Geräts (das Gerät bekommt keinen zweiten
-  Config-Entry). Löscht man diese Integration, bleibt die Wärmepumpe unberührt; löscht man die
-  Luxtronik-Integration, bleibt kein „Geister-Gerät“ übrig.
-- Gerätename wird Teil neuer Entity-IDs: aus dem Gerät „Vorratsraum WP“ und dem Präfix
-  „Stromzähler“ wird z. B. `sensor.vorratsraum_wp_stromzahler_l1_leistung`. Solche IDs fallen
-  automatisch unter einen Recorder-Glob wie `*.vorratsraum_wp_*`. Übernommene IDs bleiben, wie sie
-  waren.
-- Wird das Zielgerät gelöscht oder neu angelegt (neue Geräte-ID, z. B. nach Neuinstallation der
-  Luxtronik-Integration), fallen die Sensoren beim nächsten Start auf ein eigenes Gerät zurück
-  (Warnung im Log). Dann in den Optionen neu zuordnen; Entity-IDs ändern sich dabei nicht.
-- Auf der Geräteseite der Wärmepumpe erscheinen die Zählerwerte zusammen mit den
-  Luxtronik-Sensoren. Hersteller/Modell des Geräts bleiben die der Wärmepumpe; dass die Werte vom
-  SDM630 kommen, sieht man an der Integration der einzelnen Entität.
-- Ein Abfrageintervall für alle Werte (die YAML hatte 5/10/60 s). Bei Standardauswahl ist es ohnehin
-  nur eine Anfrage pro Zyklus.
-- Direkter Anschluss per USB-RS485 (serielle Schnittstelle) wird nicht unterstützt, nur
-  TCP-Gateways.
+- The integration does **not** become a co-owner of the foreign device (the device does not get a
+  second config entry). Removing this integration leaves the heat pump untouched; removing the
+  heat pump's integration does not leave a "ghost device" behind.
+- The device name becomes part of new entity IDs: device "Heat pump" plus the name prefix
+  (configurable, default "Energy meter" or "Stromzähler" depending on the HA language, empty for
+  none) results in e.g. `sensor.heat_pump_energy_meter_l1_voltage`. Like all HA entity IDs, they
+  are generated in the instance's language.
+  Such IDs are matched by recorder globs like `*.heat_pump_*`. Taken-over IDs stay exactly as they
+  were.
+- If the target device is deleted or recreated (new device ID, e.g. after reinstalling the heat
+  pump's integration), the sensors fall back to their own device on the next start (warning in the
+  log). Reassign them in the options; entity IDs don't change.
+- On the target device's page the meter values appear together with its own sensors. Manufacturer
+  and model shown are those of the target device; the SDM630 origin is visible from the integration
+  of each entity.
+- One scan interval for all values. With the default selection this is a single request per cycle
+  anyway.
+- A direct USB-RS485 connection (serial port) is not supported, only TCP gateways.
 
-## Entwicklung
+## Development
 
-Tests laufen mit `pytest-homeassistant-custom-component` gegen einen simulierten SDM630
-(Python 3.13):
+Tests run with `pytest-homeassistant-custom-component` against a simulated SDM630 (Python 3.13):
 
 ```bash
 python3.13 -m venv .venv && . .venv/bin/activate
@@ -103,4 +107,4 @@ pip install -r requirements_test.txt
 pytest
 ```
 
-GitHub Actions prüft bei jedem Push mit *hassfest*, der HACS-Validierung und den Tests.
+GitHub Actions runs *hassfest*, the HACS validation and the tests on every push.

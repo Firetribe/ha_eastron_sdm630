@@ -1,14 +1,13 @@
-"""Schlanker asynchroner Modbus-Client (nur Funktionscode 04).
+"""Lightweight asynchronous Modbus client (function code 04 only).
 
-Bewusst ohne pymodbus: Home Assistant bringt pymodbus für die eingebaute
-Modbus-Integration in einer festen Version mit, und eine abweichende Version
-in einer Custom-Integration führt zu Konflikten. Für das Lesen von Input-
-Registern reichen wenige Zeilen.
+Deliberately without pymodbus: Home Assistant pins pymodbus for its built-in
+Modbus integration, and a different version required by a custom integration
+leads to conflicts. Reading input registers only takes a few lines.
 
-Unterstützt:
-- Modbus TCP (MBAP-Header)
-- Modbus RTU over TCP (RTU-Rahmen mit CRC über eine TCP-Verbindung,
-  z. B. transparente RS485-Gateways)
+Supported:
+- Modbus TCP (MBAP header)
+- Modbus RTU over TCP (RTU frames with CRC over a TCP connection,
+  e.g. transparent RS485 gateways)
 """
 
 from __future__ import annotations
@@ -35,11 +34,11 @@ EXCEPTION_CODES = {
 
 
 class ModbusError(Exception):
-    """Kommunikationsfehler."""
+    """Communication error."""
 
 
 class ModbusExceptionResponse(ModbusError):
-    """Das Gerät hat mit einer Modbus-Exception geantwortet."""
+    """The device answered with a Modbus exception."""
 
 
 def crc16(data: bytes) -> int:
@@ -56,13 +55,13 @@ def crc16(data: bytes) -> int:
 
 
 def decode_float32(registers: list[int], offset: int) -> float:
-    """Zwei 16-Bit-Register (High-Word zuerst) als float32 lesen."""
+    """Decode two 16-bit registers (high word first) as float32."""
     raw = struct.pack(">HH", registers[offset], registers[offset + 1])
     return struct.unpack(">f", raw)[0]
 
 
 class ModbusClient:
-    """Eine dauerhafte TCP-Verbindung, Anfragen werden serialisiert."""
+    """One persistent TCP connection; requests are serialized."""
 
     def __init__(
         self,
@@ -94,9 +93,9 @@ class ModbusClient:
         except (OSError, TimeoutError) as err:
             self._reader = self._writer = None
             raise ModbusError(
-                f"Verbindung zu {self._host}:{self._port} fehlgeschlagen: {err!r}"
+                f"Connection to {self._host}:{self._port} failed: {err!r}"
             ) from err
-        _LOGGER.debug("Verbunden mit %s:%s", self._host, self._port)
+        _LOGGER.debug("Connected to %s:%s", self._host, self._port)
         if self._connect_delay:
             await asyncio.sleep(self._connect_delay)
 
@@ -116,7 +115,7 @@ class ModbusClient:
     async def read_input_registers(
         self, slave: int, address: int, count: int
     ) -> list[int]:
-        """Liest `count` Input-Register ab `address`."""
+        """Read `count` input registers starting at `address`."""
         async with self._lock:
             if not self.connected:
                 await self._connect()
@@ -125,14 +124,14 @@ class ModbusClient:
                     self._request(slave, address, count), self._timeout
                 )
             except ModbusExceptionResponse:
-                # Gerät hat geantwortet, Verbindung ist in Ordnung.
+                # The device answered, so the connection is fine.
                 raise
             except (OSError, TimeoutError, asyncio.IncompleteReadError, ModbusError) as err:
                 await self._close()
                 if isinstance(err, ModbusError):
                     raise
                 raise ModbusError(
-                    f"Lesefehler Slave {slave} Adresse 0x{address:04X}: {err!r}"
+                    f"Read error slave {slave} address 0x{address:04X}: {err!r}"
                 ) from err
 
     async def _request(self, slave: int, address: int, count: int) -> list[int]:
@@ -150,18 +149,18 @@ class ModbusClient:
         writer.write(struct.pack(">HHHB", tid, 0, len(pdu) + 1, slave) + pdu)
         await writer.drain()
 
-        # Antworten mit falscher Transaktions-ID (z. B. verspätete) überspringen.
+        # Skip responses with a wrong transaction ID (e.g. late ones).
         for _ in range(5):
             header = await reader.readexactly(7)
             r_tid, r_proto, length, _unit = struct.unpack(">HHHB", header)
             if r_proto != 0 or length < 2 or length > 260:
-                raise ModbusError(f"Ungültiger MBAP-Header: {header.hex()}")
+                raise ModbusError(f"Invalid MBAP header: {header.hex()}")
             body = await reader.readexactly(length - 1)
             if r_tid != tid:
-                _LOGGER.debug("Verwerfe Antwort mit TID %s (erwartet %s)", r_tid, tid)
+                _LOGGER.debug("Discarding response with TID %s (expected %s)", r_tid, tid)
                 continue
             return self._parse_pdu(body, count)
-        raise ModbusError("Keine passende Antwort erhalten")
+        raise ModbusError("No matching response received")
 
     async def _request_rtu(self, slave: int, pdu: bytes, count: int) -> list[int]:
         reader, writer = self._reader, self._writer
@@ -179,14 +178,14 @@ class ModbusClient:
         rest = await reader.readexactly(third + 2)
         self._check_crc(head + rest)
         if r_slave != slave:
-            raise ModbusError(f"Antwort von Slave {r_slave}, erwartet {slave}")
+            raise ModbusError(f"Response from slave {r_slave}, expected {slave}")
         return self._parse_pdu(head[1:] + rest[:-2], count)
 
     @staticmethod
     def _check_crc(frame: bytes) -> None:
         (received,) = struct.unpack("<H", frame[-2:])
         if crc16(frame[:-2]) != received:
-            raise ModbusError("CRC-Fehler")
+            raise ModbusError("CRC error")
 
     @staticmethod
     def _parse_pdu(pdu: bytes, count: int) -> list[int]:
@@ -194,14 +193,14 @@ class ModbusClient:
         if function & 0x80:
             raise ModbusExceptionResponse(_exception_text(pdu[1]))
         if function != FC_READ_INPUT_REGISTERS:
-            raise ModbusError(f"Unerwarteter Funktionscode {function}")
+            raise ModbusError(f"Unexpected function code {function}")
         byte_count = pdu[1]
         if byte_count != count * 2 or len(pdu) < 2 + byte_count:
             raise ModbusError(
-                f"Unerwartete Länge: {byte_count} Bytes statt {count * 2}"
+                f"Unexpected length: {byte_count} bytes instead of {count * 2}"
             )
         return list(struct.unpack(f">{count}H", pdu[2 : 2 + byte_count]))
 
 
 def _exception_text(code: int) -> str:
-    return f"Modbus-Exception {code}: {EXCEPTION_CODES.get(code, 'unbekannt')}"
+    return f"Modbus-Exception {code}: {EXCEPTION_CODES.get(code, 'unknown')}"

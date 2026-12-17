@@ -1,4 +1,4 @@
-"""Gemeinsame Test-Fixtures: Modbus-Simulator eines SDM630."""
+"""Shared test fixtures: Modbus simulator of an SDM630."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ pytest_plugins = ["pytest_homeassistant_custom_component"]
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations, socket_enabled):
-    # Echte Sockets auf 127.0.0.1 für den Modbus-Simulator erlauben.
+    # Allow real sockets on 127.0.0.1 for the Modbus simulator.
     yield
 
 
@@ -27,7 +27,7 @@ def _registers_from_values(values: dict[int, float]) -> dict[int, int]:
 
 
 class FakeSDM630:
-    """Minimaler Modbus-Server (TCP oder RTU-over-TCP)."""
+    """Minimal Modbus server (TCP or RTU over TCP)."""
 
     def __init__(self, values: dict[int, float], slave: int = 1, rtu: bool = False) -> None:
         self.regs = _registers_from_values(values)

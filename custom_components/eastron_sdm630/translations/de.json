@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Eastron SDM630 – Verbindung",
+        "title": "Eastron SDM – Verbindung",
         "description": "Verbindung zum Zähler bzw. zum Modbus-Gateway. Beim Absenden wird einmal Register 0x0000 (L1-Spannung) gelesen.",
         "data": {
           "name": "Name",
@@ -34,12 +34,67 @@
           "name_prefix": "Namenspräfix bei fremdem Gerät"
         },
         "data_description": {
-          "name_prefix": "Wird vor jeden Sensornamen gesetzt, damit die Zählerwerte am Gerät erkennbar sind, z. B. „Stromzähler L1 Leistung“."
+          "name_prefix": "Wird vor jeden Sensornamen gesetzt, damit die Zählerwerte am Gerät erkennbar sind, z. B. „Stromzähler L1 Spannung“. Leer lassen für keinen Präfix."
         }
       },
       "migrate": {
         "title": "Alte YAML-Sensoren übernehmen",
-        "description": "Optional: Für jeden Messwert den bisherigen Sensor aus der YAML-Modbus-Konfiguration wählen. Die neue Entität bekommt dann genau dessen Entity-ID, sodass Verlauf, Statistik, Energie-Dashboard und InfluxDB weiterlaufen.\n\nVoraussetzung: Die YAML-Sensoren sind bereits entfernt und Home Assistant wurde neu gestartet (sie erscheinen dann als „nicht mehr bereitgestellt“). Der alte Registry-Eintrag wird dabei gelöscht."
+        "description": "Optional: Für jeden Messwert den bisherigen Sensor aus der YAML-Modbus-Konfiguration wählen. Die neue Entität bekommt dann genau dessen Entity-ID, sodass Verlauf, Statistik, Energie-Dashboard und InfluxDB weiterlaufen.\n\nVoraussetzung: Die YAML-Sensoren sind bereits entfernt und Home Assistant wurde neu gestartet (sie erscheinen dann als „nicht mehr bereitgestellt“). Der alte Registry-Eintrag wird dabei gelöscht.",
+        "data": {
+          "l1_voltage": "L1 Spannung",
+          "l2_voltage": "L2 Spannung",
+          "l3_voltage": "L3 Spannung",
+          "l1_current": "L1 Strom",
+          "l2_current": "L2 Strom",
+          "l3_current": "L3 Strom",
+          "l1_power": "L1 Leistung",
+          "l2_power": "L2 Leistung",
+          "l3_power": "L3 Leistung",
+          "l1_apparent_power": "L1 Scheinleistung",
+          "l2_apparent_power": "L2 Scheinleistung",
+          "l3_apparent_power": "L3 Scheinleistung",
+          "l1_reactive_power": "L1 Blindleistung",
+          "l2_reactive_power": "L2 Blindleistung",
+          "l3_reactive_power": "L3 Blindleistung",
+          "l1_power_factor": "L1 Leistungsfaktor",
+          "l2_power_factor": "L2 Leistungsfaktor",
+          "l3_power_factor": "L3 Leistungsfaktor",
+          "l1_phase_angle": "L1 Phasenwinkel",
+          "l2_phase_angle": "L2 Phasenwinkel",
+          "l3_phase_angle": "L3 Phasenwinkel",
+          "avg_voltage": "Spannung Mittelwert L-N",
+          "avg_current": "Strom Mittelwert",
+          "sum_current": "Strom Summe",
+          "total_power": "Leistung gesamt",
+          "total_apparent_power": "Scheinleistung gesamt",
+          "total_reactive_power": "Blindleistung gesamt",
+          "total_power_factor": "Leistungsfaktor gesamt",
+          "total_phase_angle": "Phasenwinkel gesamt",
+          "frequency": "Frequenz",
+          "import_energy": "Bezug gesamt",
+          "export_energy": "Einspeisung gesamt",
+          "import_reactive_energy": "Blindenergie Bezug",
+          "export_reactive_energy": "Blindenergie Einspeisung",
+          "total_power_demand": "Leistungsbedarf",
+          "max_power_demand": "Maximaler Leistungsbedarf",
+          "l1_l2_voltage": "L1-L2 Spannung",
+          "l2_l3_voltage": "L2-L3 Spannung",
+          "l3_l1_voltage": "L3-L1 Spannung",
+          "neutral_current": "Neutralleiterstrom",
+          "l1_voltage_thd": "L1 Spannung THD",
+          "l2_voltage_thd": "L2 Spannung THD",
+          "l3_voltage_thd": "L3 Spannung THD",
+          "l1_current_thd": "L1 Strom THD",
+          "l2_current_thd": "L2 Strom THD",
+          "l3_current_thd": "L3 Strom THD",
+          "total_energy": "Energie gesamt (Bezug + Einspeisung)",
+          "l1_import_energy": "L1 Bezug",
+          "l2_import_energy": "L2 Bezug",
+          "l3_import_energy": "L3 Bezug",
+          "l1_export_energy": "L1 Einspeisung",
+          "l2_export_energy": "L2 Einspeisung",
+          "l3_export_energy": "L3 Einspeisung"
+        }
       }
     },
     "error": {
@@ -55,7 +110,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Eastron SDM630",
+        "title": "Eastron SDM",
         "menu_options": {
           "registers": "Messwerte und Intervall",
           "device": "Gerätezuordnung",
@@ -88,11 +143,69 @@
         "data": {
           "device_id": "Vorhandenes Gerät",
           "name_prefix": "Namenspräfix bei fremdem Gerät"
+        },
+        "data_description": {
+          "name_prefix": "Wird vor jeden Sensornamen gesetzt, damit die Zählerwerte am Gerät erkennbar sind, z. B. „Stromzähler L1 Spannung“. Leer lassen für keinen Präfix."
         }
       },
       "migrate": {
         "title": "Alte YAML-Sensoren übernehmen",
-        "description": "Für jeden Messwert den bisherigen YAML-Modbus-Sensor wählen. Die Entität dieser Integration übernimmt dessen Entity-ID samt Verlauf und Statistik.\n\nVoraussetzung: YAML-Sensoren entfernt und HA neu gestartet."
+        "description": "Für jeden Messwert den bisherigen YAML-Modbus-Sensor wählen. Die Entität dieser Integration übernimmt dessen Entity-ID samt Verlauf und Statistik.\n\nVoraussetzung: YAML-Sensoren entfernt und HA neu gestartet.",
+        "data": {
+          "l1_voltage": "L1 Spannung",
+          "l2_voltage": "L2 Spannung",
+          "l3_voltage": "L3 Spannung",
+          "l1_current": "L1 Strom",
+          "l2_current": "L2 Strom",
+          "l3_current": "L3 Strom",
+          "l1_power": "L1 Leistung",
+          "l2_power": "L2 Leistung",
+          "l3_power": "L3 Leistung",
+          "l1_apparent_power": "L1 Scheinleistung",
+          "l2_apparent_power": "L2 Scheinleistung",
+          "l3_apparent_power": "L3 Scheinleistung",
+          "l1_reactive_power": "L1 Blindleistung",
+          "l2_reactive_power": "L2 Blindleistung",
+          "l3_reactive_power": "L3 Blindleistung",
+          "l1_power_factor": "L1 Leistungsfaktor",
+          "l2_power_factor": "L2 Leistungsfaktor",
+          "l3_power_factor": "L3 Leistungsfaktor",
+          "l1_phase_angle": "L1 Phasenwinkel",
+          "l2_phase_angle": "L2 Phasenwinkel",
+          "l3_phase_angle": "L3 Phasenwinkel",
+          "avg_voltage": "Spannung Mittelwert L-N",
+          "avg_current": "Strom Mittelwert",
+          "sum_current": "Strom Summe",
+          "total_power": "Leistung gesamt",
+          "total_apparent_power": "Scheinleistung gesamt",
+          "total_reactive_power": "Blindleistung gesamt",
+          "total_power_factor": "Leistungsfaktor gesamt",
+          "total_phase_angle": "Phasenwinkel gesamt",
+          "frequency": "Frequenz",
+          "import_energy": "Bezug gesamt",
+          "export_energy": "Einspeisung gesamt",
+          "import_reactive_energy": "Blindenergie Bezug",
+          "export_reactive_energy": "Blindenergie Einspeisung",
+          "total_power_demand": "Leistungsbedarf",
+          "max_power_demand": "Maximaler Leistungsbedarf",
+          "l1_l2_voltage": "L1-L2 Spannung",
+          "l2_l3_voltage": "L2-L3 Spannung",
+          "l3_l1_voltage": "L3-L1 Spannung",
+          "neutral_current": "Neutralleiterstrom",
+          "l1_voltage_thd": "L1 Spannung THD",
+          "l2_voltage_thd": "L2 Spannung THD",
+          "l3_voltage_thd": "L3 Spannung THD",
+          "l1_current_thd": "L1 Strom THD",
+          "l2_current_thd": "L2 Strom THD",
+          "l3_current_thd": "L3 Strom THD",
+          "total_energy": "Energie gesamt (Bezug + Einspeisung)",
+          "l1_import_energy": "L1 Bezug",
+          "l2_import_energy": "L2 Bezug",
+          "l3_import_energy": "L3 Bezug",
+          "l1_export_energy": "L1 Einspeisung",
+          "l2_export_energy": "L2 Einspeisung",
+          "l3_export_energy": "L3 Einspeisung"
+        }
       }
     },
     "error": {
@@ -110,6 +223,226 @@
       "options": {
         "tcp": "Modbus TCP",
         "rtuovertcp": "Modbus RTU over TCP"
+      }
+    },
+    "registers": {
+      "options": {
+        "l1_voltage": "L1 Spannung (V, 0x0000)",
+        "l2_voltage": "L2 Spannung (V, 0x0002)",
+        "l3_voltage": "L3 Spannung (V, 0x0004)",
+        "l1_current": "L1 Strom (A, 0x0006)",
+        "l2_current": "L2 Strom (A, 0x0008)",
+        "l3_current": "L3 Strom (A, 0x000A)",
+        "l1_power": "L1 Leistung (W, 0x000C)",
+        "l2_power": "L2 Leistung (W, 0x000E)",
+        "l3_power": "L3 Leistung (W, 0x0010)",
+        "l1_apparent_power": "L1 Scheinleistung (VA, 0x0012)",
+        "l2_apparent_power": "L2 Scheinleistung (VA, 0x0014)",
+        "l3_apparent_power": "L3 Scheinleistung (VA, 0x0016)",
+        "l1_reactive_power": "L1 Blindleistung (var, 0x0018)",
+        "l2_reactive_power": "L2 Blindleistung (var, 0x001A)",
+        "l3_reactive_power": "L3 Blindleistung (var, 0x001C)",
+        "l1_power_factor": "L1 Leistungsfaktor (-, 0x001E)",
+        "l2_power_factor": "L2 Leistungsfaktor (-, 0x0020)",
+        "l3_power_factor": "L3 Leistungsfaktor (-, 0x0022)",
+        "l1_phase_angle": "L1 Phasenwinkel (°, 0x0024)",
+        "l2_phase_angle": "L2 Phasenwinkel (°, 0x0026)",
+        "l3_phase_angle": "L3 Phasenwinkel (°, 0x0028)",
+        "avg_voltage": "Spannung Mittelwert L-N (V, 0x002A)",
+        "avg_current": "Strom Mittelwert (A, 0x002E)",
+        "sum_current": "Strom Summe (A, 0x0030)",
+        "total_power": "Leistung gesamt (W, 0x0034)",
+        "total_apparent_power": "Scheinleistung gesamt (VA, 0x0038)",
+        "total_reactive_power": "Blindleistung gesamt (var, 0x003C)",
+        "total_power_factor": "Leistungsfaktor gesamt (-, 0x003E)",
+        "total_phase_angle": "Phasenwinkel gesamt (°, 0x0042)",
+        "frequency": "Frequenz (Hz, 0x0046)",
+        "import_energy": "Bezug gesamt (kWh, 0x0048)",
+        "export_energy": "Einspeisung gesamt (kWh, 0x004A)",
+        "import_reactive_energy": "Blindenergie Bezug (kvarh, 0x004C)",
+        "export_reactive_energy": "Blindenergie Einspeisung (kvarh, 0x004E)",
+        "total_power_demand": "Leistungsbedarf (W, 0x0054)",
+        "max_power_demand": "Maximaler Leistungsbedarf (W, 0x0056)",
+        "l1_l2_voltage": "L1-L2 Spannung (V, 0x00C8)",
+        "l2_l3_voltage": "L2-L3 Spannung (V, 0x00CA)",
+        "l3_l1_voltage": "L3-L1 Spannung (V, 0x00CC)",
+        "neutral_current": "Neutralleiterstrom (A, 0x00E0)",
+        "l1_voltage_thd": "L1 Spannung THD (%, 0x00EA)",
+        "l2_voltage_thd": "L2 Spannung THD (%, 0x00EC)",
+        "l3_voltage_thd": "L3 Spannung THD (%, 0x00EE)",
+        "l1_current_thd": "L1 Strom THD (%, 0x00F0)",
+        "l2_current_thd": "L2 Strom THD (%, 0x00F2)",
+        "l3_current_thd": "L3 Strom THD (%, 0x00F4)",
+        "total_energy": "Energie gesamt (Bezug + Einspeisung) (kWh, 0x0156)",
+        "l1_import_energy": "L1 Bezug (kWh, 0x015A)",
+        "l2_import_energy": "L2 Bezug (kWh, 0x015C)",
+        "l3_import_energy": "L3 Bezug (kWh, 0x015E)",
+        "l1_export_energy": "L1 Einspeisung (kWh, 0x0160)",
+        "l2_export_energy": "L2 Einspeisung (kWh, 0x0162)",
+        "l3_export_energy": "L3 Einspeisung (kWh, 0x0164)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "l1_voltage": {
+        "name": "{prefix}L1 Spannung"
+      },
+      "l2_voltage": {
+        "name": "{prefix}L2 Spannung"
+      },
+      "l3_voltage": {
+        "name": "{prefix}L3 Spannung"
+      },
+      "l1_current": {
+        "name": "{prefix}L1 Strom"
+      },
+      "l2_current": {
+        "name": "{prefix}L2 Strom"
+      },
+      "l3_current": {
+        "name": "{prefix}L3 Strom"
+      },
+      "l1_power": {
+        "name": "{prefix}L1 Leistung"
+      },
+      "l2_power": {
+        "name": "{prefix}L2 Leistung"
+      },
+      "l3_power": {
+        "name": "{prefix}L3 Leistung"
+      },
+      "l1_apparent_power": {
+        "name": "{prefix}L1 Scheinleistung"
+      },
+      "l2_apparent_power": {
+        "name": "{prefix}L2 Scheinleistung"
+      },
+      "l3_apparent_power": {
+        "name": "{prefix}L3 Scheinleistung"
+      },
+      "l1_reactive_power": {
+        "name": "{prefix}L1 Blindleistung"
+      },
+      "l2_reactive_power": {
+        "name": "{prefix}L2 Blindleistung"
+      },
+      "l3_reactive_power": {
+        "name": "{prefix}L3 Blindleistung"
+      },
+      "l1_power_factor": {
+        "name": "{prefix}L1 Leistungsfaktor"
+      },
+      "l2_power_factor": {
+        "name": "{prefix}L2 Leistungsfaktor"
+      },
+      "l3_power_factor": {
+        "name": "{prefix}L3 Leistungsfaktor"
+      },
+      "l1_phase_angle": {
+        "name": "{prefix}L1 Phasenwinkel"
+      },
+      "l2_phase_angle": {
+        "name": "{prefix}L2 Phasenwinkel"
+      },
+      "l3_phase_angle": {
+        "name": "{prefix}L3 Phasenwinkel"
+      },
+      "avg_voltage": {
+        "name": "{prefix}Spannung Mittelwert L-N"
+      },
+      "avg_current": {
+        "name": "{prefix}Strom Mittelwert"
+      },
+      "sum_current": {
+        "name": "{prefix}Strom Summe"
+      },
+      "total_power": {
+        "name": "{prefix}Leistung gesamt"
+      },
+      "total_apparent_power": {
+        "name": "{prefix}Scheinleistung gesamt"
+      },
+      "total_reactive_power": {
+        "name": "{prefix}Blindleistung gesamt"
+      },
+      "total_power_factor": {
+        "name": "{prefix}Leistungsfaktor gesamt"
+      },
+      "total_phase_angle": {
+        "name": "{prefix}Phasenwinkel gesamt"
+      },
+      "frequency": {
+        "name": "{prefix}Frequenz"
+      },
+      "import_energy": {
+        "name": "{prefix}Bezug gesamt"
+      },
+      "export_energy": {
+        "name": "{prefix}Einspeisung gesamt"
+      },
+      "import_reactive_energy": {
+        "name": "{prefix}Blindenergie Bezug"
+      },
+      "export_reactive_energy": {
+        "name": "{prefix}Blindenergie Einspeisung"
+      },
+      "total_power_demand": {
+        "name": "{prefix}Leistungsbedarf"
+      },
+      "max_power_demand": {
+        "name": "{prefix}Maximaler Leistungsbedarf"
+      },
+      "l1_l2_voltage": {
+        "name": "{prefix}L1-L2 Spannung"
+      },
+      "l2_l3_voltage": {
+        "name": "{prefix}L2-L3 Spannung"
+      },
+      "l3_l1_voltage": {
+        "name": "{prefix}L3-L1 Spannung"
+      },
+      "neutral_current": {
+        "name": "{prefix}Neutralleiterstrom"
+      },
+      "l1_voltage_thd": {
+        "name": "{prefix}L1 Spannung THD"
+      },
+      "l2_voltage_thd": {
+        "name": "{prefix}L2 Spannung THD"
+      },
+      "l3_voltage_thd": {
+        "name": "{prefix}L3 Spannung THD"
+      },
+      "l1_current_thd": {
+        "name": "{prefix}L1 Strom THD"
+      },
+      "l2_current_thd": {
+        "name": "{prefix}L2 Strom THD"
+      },
+      "l3_current_thd": {
+        "name": "{prefix}L3 Strom THD"
+      },
+      "total_energy": {
+        "name": "{prefix}Energie gesamt (Bezug + Einspeisung)"
+      },
+      "l1_import_energy": {
+        "name": "{prefix}L1 Bezug"
+      },
+      "l2_import_energy": {
+        "name": "{prefix}L2 Bezug"
+      },
+      "l3_import_energy": {
+        "name": "{prefix}L3 Bezug"
+      },
+      "l1_export_energy": {
+        "name": "{prefix}L1 Einspeisung"
+      },
+      "l2_export_energy": {
+        "name": "{prefix}L2 Einspeisung"
+      },
+      "l3_export_energy": {
+        "name": "{prefix}L3 Einspeisung"
       }
     }
   }

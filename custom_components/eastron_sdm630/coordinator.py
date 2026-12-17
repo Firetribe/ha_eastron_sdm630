@@ -1,4 +1,4 @@
-"""Zyklisches Auslesen des Zählers."""
+"""Periodic polling of the meter."""
 
 from __future__ import annotations
 
@@ -22,22 +22,22 @@ from .registers import Register, build_read_blocks
 
 _LOGGER = logging.getLogger(__name__)
 
-# Plausibilitätsgrenze für Sprünge bei Zählerständen pro Abfrage.
+# Plausibility limit for energy counter jumps per poll.
 MAX_COUNTER_JUMP_KWH = 1000.0
 MAX_COUNTER_REJECTS = 10
 
-type SDM630ConfigEntry = ConfigEntry[SDM630Coordinator]
+type EastronSDMConfigEntry = ConfigEntry[EastronSDMCoordinator]
 
 
-class SDM630Coordinator(DataUpdateCoordinator[dict[str, float]]):
-    """Liest alle ausgewählten Register in möglichst wenigen Anfragen."""
+class EastronSDMCoordinator(DataUpdateCoordinator[dict[str, float]]):
+    """Read all selected registers in as few requests as possible."""
 
-    config_entry: SDM630ConfigEntry
+    config_entry: EastronSDMConfigEntry
 
     def __init__(
         self,
         hass: HomeAssistant,
-        entry: SDM630ConfigEntry,
+        entry: EastronSDMConfigEntry,
         client: ModbusClient,
         slave: int,
         registers: list[Register],
@@ -77,7 +77,7 @@ class SDM630Coordinator(DataUpdateCoordinator[dict[str, float]]):
 
     def _plausible(self, reg: Register, value: float) -> float | None:
         if math.isnan(value) or math.isinf(value):
-            _LOGGER.debug("%s: ungültiger Wert %s verworfen", reg.key, value)
+            _LOGGER.debug("%s: discarded invalid value %s", reg.key, value)
             return self._last.get(reg.key)
         if reg.counter:
             last = self._last.get(reg.key)
@@ -86,15 +86,15 @@ class SDM630Coordinator(DataUpdateCoordinator[dict[str, float]]):
             if last is not None and (
                 value < last or value - last > MAX_COUNTER_JUMP_KWH
             ):
-                # Bleibt der Wert dauerhaft so (z. B. Zählertausch), wird er
-                # nach mehreren Abfragen in Folge übernommen.
+                # If the value persists (e.g. meter replacement), accept it
+                # after several consecutive polls.
                 rejects = self._rejects.get(reg.key, 0) + 1
                 self._rejects[reg.key] = rejects
                 if rejects >= MAX_COUNTER_REJECTS:
                     self._rejects[reg.key] = 0
                     return value
                 _LOGGER.warning(
-                    "%s: unplausibler Zählerstand %s (zuletzt %s) verworfen",
+                    "%s: discarded implausible counter value %s (last %s)",
                     reg.key,
                     value,
                     last,

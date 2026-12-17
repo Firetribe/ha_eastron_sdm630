@@ -1,6 +1,6 @@
 {
   "domain": "eastron_sdm630",
-  "name": "Eastron SDM630 (Modbus)",
+  "name": "Eastron SDM",
   "codeowners": ["@Firetribe"],
   "config_flow": true,
   "documentation": "https://github.com/Firetribe/ha_eastron_sdm630",

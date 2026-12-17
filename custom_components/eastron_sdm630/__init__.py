@@ -1,4 +1,4 @@
-"""Eastron SDM630 über Modbus TCP / RTU-over-TCP, komplett per UI konfiguriert."""
+"""Eastron SDM (SDM630) via Modbus TCP / RTU over TCP, configured entirely in the UI."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from .const import (
     DOMAIN,
     PROTOCOL_TCP,
 )
-from .coordinator import SDM630ConfigEntry, SDM630Coordinator
+from .coordinator import EastronSDMConfigEntry, EastronSDMCoordinator
 from .modbus import ModbusClient
 from .registers import DEFAULT_REGISTER_KEYS, REGISTERS_BY_KEY
 
@@ -36,16 +36,16 @@ _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR]
 
 
-def merged_config(entry: SDM630ConfigEntry) -> dict:
-    """data = Erstkonfiguration, options = spätere Änderungen (haben Vorrang)."""
+def merged_config(entry: EastronSDMConfigEntry) -> dict:
+    """data = initial configuration, options = later changes (take precedence)."""
     return {**entry.data, **entry.options}
 
 
-def unique_id_for(entry: SDM630ConfigEntry, key: str) -> str:
+def unique_id_for(entry: EastronSDMConfigEntry, key: str) -> str:
     return f"{entry.entry_id}_{key}"
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: SDM630ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: EastronSDMConfigEntry) -> bool:
     conf = merged_config(entry)
     keys = [k for k in conf.get(CONF_REGISTERS, DEFAULT_REGISTER_KEYS) if k in REGISTERS_BY_KEY]
     registers = [REGISTERS_BY_KEY[k] for k in keys]
@@ -61,7 +61,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SDM630ConfigEntry) -> bo
         conf.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
         conf.get(CONF_CONNECT_DELAY, DEFAULT_CONNECT_DELAY),
     )
-    coordinator = SDM630Coordinator(
+    coordinator = EastronSDMCoordinator(
         hass,
         entry,
         client,
@@ -70,7 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SDM630ConfigEntry) -> bo
         conf.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
     )
     entry.async_on_unload(client.close)
-    # Wirft ConfigEntryNotReady, wenn der Zähler nicht erreichbar ist -> HA versucht es später erneut.
+    # Raises ConfigEntryNotReady if the meter is unreachable -> HA retries later.
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
@@ -78,27 +78,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: SDM630ConfigEntry) -> bo
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: SDM630ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: EastronSDMConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_config_entry_device(
-    hass: HomeAssistant, entry: SDM630ConfigEntry, device: dr.DeviceEntry
+    hass: HomeAssistant, entry: EastronSDMConfigEntry, device: dr.DeviceEntry
 ) -> bool:
-    """Erlaubt das Löschen des eigenen (leeren) Geräts in der UI."""
+    """Allow deleting the integration's own (empty) device in the UI."""
     return True
 
 
 def _async_migrate_yaml_entities(
-    hass: HomeAssistant, entry: SDM630ConfigEntry, mapping: dict[str, str]
+    hass: HomeAssistant, entry: EastronSDMConfigEntry, mapping: dict[str, str]
 ) -> None:
-    """Übernimmt die Entity-IDs alter YAML-Modbus-Sensoren.
+    """Take over the entity IDs of old YAML modbus sensors.
 
-    Das alte Registry-Objekt wird gelöscht und für unseren Sensor ein neues mit
-    genau derselben Entity-ID angelegt. Recorder, Langzeitstatistik,
-    Energie-Dashboard und InfluxDB arbeiten mit der Entity-ID und laufen
-    dadurch ohne Bruch weiter. Die Prüfung, ob die YAML-Sensoren wirklich
-    abgeschaltet sind, passiert vorher im Konfigurationsdialog.
+    The old registry entry is removed and a new one with exactly the same
+    entity ID is created for our sensor. Recorder, long-term statistics, the
+    energy dashboard and InfluxDB are keyed by entity ID and therefore continue
+    without a break. Whether the YAML sensors are really gone is checked
+    beforehand in the config/options flow.
     """
     if not mapping:
         return
@@ -109,13 +109,13 @@ def _async_migrate_yaml_entities(
         old = ent_reg.async_get(old_entity_id)
         if old is not None:
             if old.platform == DOMAIN:
-                # Gehört schon uns (z. B. zweiter Durchlauf) -> nichts zu tun.
+                # Already ours (e.g. second run) -> nothing to do.
                 continue
             ent_reg.async_remove(old_entity_id)
         elif hass.states.get(old_entity_id) is not None:
-            # Sensor ohne unique_id, der noch aktiv ist: nicht anfassen.
+            # Active sensor without unique_id: leave it alone.
             _LOGGER.warning(
-                "%s ist noch aktiv und nicht in der Registry - übersprungen",
+                "%s is still active and not in the entity registry - skipped",
                 old_entity_id,
             )
             continue
@@ -131,14 +131,14 @@ def _async_migrate_yaml_entities(
         )
         if new.entity_id != old_entity_id:
             _LOGGER.error(
-                "Übernahme von %s fehlgeschlagen, neue Entity-ID ist %s",
+                "Taking over %s failed, new entity ID is %s",
                 old_entity_id,
                 new.entity_id,
             )
         else:
-            _LOGGER.info("%s übernommen (%s)", old_entity_id, key)
+            _LOGGER.info("Took over %s (%s)", old_entity_id, key)
 
-    # Einmalige Aktion: Zuordnung aus den Optionen entfernen.
+    # One-time action: remove the mapping from the options.
     new_options = {**entry.options}
     new_options.pop(CONF_MIGRATE, None)
     new_data = {**entry.data}
@@ -147,9 +147,9 @@ def _async_migrate_yaml_entities(
 
 
 def _async_remove_unselected_entities(
-    hass: HomeAssistant, entry: SDM630ConfigEntry, keys: set[str]
+    hass: HomeAssistant, entry: EastronSDMConfigEntry, keys: set[str]
 ) -> None:
-    """Entitäten abgewählter Register aus der Registry entfernen."""
+    """Remove entities of deselected registers from the entity registry."""
     ent_reg = er.async_get(hass)
     wanted = {unique_id_for(entry, k) for k in keys}
     for reg_entry in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
@@ -158,14 +158,14 @@ def _async_remove_unselected_entities(
 
 
 def _async_cleanup_own_device(
-    hass: HomeAssistant, entry: SDM630ConfigEntry, target_device_id: str | None
+    hass: HomeAssistant, entry: EastronSDMConfigEntry, target_device_id: str | None
 ) -> None:
-    """Eigenes Gerät entfernen, wenn die Sensoren an einem fremden Gerät hängen."""
+    """Remove our own device when the sensors are attached to a foreign device."""
     if not target_device_id:
         return
     dev_reg = dr.async_get(hass)
     if dev_reg.async_get(target_device_id) is None:
-        return  # Zielgerät fehlt -> Sensor fällt auf eigenes Gerät zurück
+        return  # Target device missing -> sensors fall back to own device
     own = dev_reg.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
     if own is not None:
         dev_reg.async_update_device(own.id, remove_config_entry_id=entry.entry_id)

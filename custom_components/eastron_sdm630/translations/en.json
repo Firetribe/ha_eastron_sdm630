@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Eastron SDM630 – connection",
+        "title": "Eastron SDM – connection",
         "description": "Connection to the meter or Modbus gateway. Register 0x0000 (L1 voltage) is read once on submit.",
         "data": {
           "name": "Name",
@@ -32,11 +32,69 @@
         "data": {
           "device_id": "Existing device",
           "name_prefix": "Name prefix on foreign device"
+        },
+        "data_description": {
+          "name_prefix": "Put in front of every sensor name so the meter values are recognisable on the device, e.g. \"Energy meter L1 voltage\". Leave empty for no prefix."
         }
       },
       "migrate": {
         "title": "Take over old YAML sensors",
-        "description": "For each value pick the old YAML modbus sensor. The new entity gets its entity ID, so history, statistics, energy dashboard and InfluxDB continue. Requirement: YAML sensors removed and HA restarted."
+        "description": "For each value pick the old YAML modbus sensor. The new entity gets its entity ID, so history, statistics, energy dashboard and InfluxDB continue. Requirement: YAML sensors removed and HA restarted.",
+        "data": {
+          "l1_voltage": "L1 voltage",
+          "l2_voltage": "L2 voltage",
+          "l3_voltage": "L3 voltage",
+          "l1_current": "L1 current",
+          "l2_current": "L2 current",
+          "l3_current": "L3 current",
+          "l1_power": "L1 power",
+          "l2_power": "L2 power",
+          "l3_power": "L3 power",
+          "l1_apparent_power": "L1 apparent power",
+          "l2_apparent_power": "L2 apparent power",
+          "l3_apparent_power": "L3 apparent power",
+          "l1_reactive_power": "L1 reactive power",
+          "l2_reactive_power": "L2 reactive power",
+          "l3_reactive_power": "L3 reactive power",
+          "l1_power_factor": "L1 power factor",
+          "l2_power_factor": "L2 power factor",
+          "l3_power_factor": "L3 power factor",
+          "l1_phase_angle": "L1 phase angle",
+          "l2_phase_angle": "L2 phase angle",
+          "l3_phase_angle": "L3 phase angle",
+          "avg_voltage": "Average voltage L-N",
+          "avg_current": "Average current",
+          "sum_current": "Current sum",
+          "total_power": "Total power",
+          "total_apparent_power": "Total apparent power",
+          "total_reactive_power": "Total reactive power",
+          "total_power_factor": "Total power factor",
+          "total_phase_angle": "Total phase angle",
+          "frequency": "Frequency",
+          "import_energy": "Total import",
+          "export_energy": "Total export",
+          "import_reactive_energy": "Reactive energy import",
+          "export_reactive_energy": "Reactive energy export",
+          "total_power_demand": "Power demand",
+          "max_power_demand": "Maximum power demand",
+          "l1_l2_voltage": "L1-L2 voltage",
+          "l2_l3_voltage": "L2-L3 voltage",
+          "l3_l1_voltage": "L3-L1 voltage",
+          "neutral_current": "Neutral current",
+          "l1_voltage_thd": "L1 voltage THD",
+          "l2_voltage_thd": "L2 voltage THD",
+          "l3_voltage_thd": "L3 voltage THD",
+          "l1_current_thd": "L1 current THD",
+          "l2_current_thd": "L2 current THD",
+          "l3_current_thd": "L3 current THD",
+          "total_energy": "Total energy (import + export)",
+          "l1_import_energy": "L1 import",
+          "l2_import_energy": "L2 import",
+          "l3_import_energy": "L3 import",
+          "l1_export_energy": "L1 export",
+          "l2_export_energy": "L2 export",
+          "l3_export_energy": "L3 export"
+        }
       }
     },
     "error": {
@@ -52,7 +110,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Eastron SDM630",
+        "title": "Eastron SDM",
         "menu_options": {
           "registers": "Values and interval",
           "device": "Device assignment",
@@ -85,11 +143,69 @@
         "data": {
           "device_id": "Existing device",
           "name_prefix": "Name prefix on foreign device"
+        },
+        "data_description": {
+          "name_prefix": "Put in front of every sensor name so the meter values are recognisable on the device, e.g. \"Energy meter L1 voltage\". Leave empty for no prefix."
         }
       },
       "migrate": {
         "title": "Take over old YAML sensors",
-        "description": "For each value pick the old YAML modbus sensor. The new entity gets its entity ID, so history, statistics, energy dashboard and InfluxDB continue. Requirement: YAML sensors removed and HA restarted."
+        "description": "For each value pick the old YAML modbus sensor. The new entity gets its entity ID, so history, statistics, energy dashboard and InfluxDB continue. Requirement: YAML sensors removed and HA restarted.",
+        "data": {
+          "l1_voltage": "L1 voltage",
+          "l2_voltage": "L2 voltage",
+          "l3_voltage": "L3 voltage",
+          "l1_current": "L1 current",
+          "l2_current": "L2 current",
+          "l3_current": "L3 current",
+          "l1_power": "L1 power",
+          "l2_power": "L2 power",
+          "l3_power": "L3 power",
+          "l1_apparent_power": "L1 apparent power",
+          "l2_apparent_power": "L2 apparent power",
+          "l3_apparent_power": "L3 apparent power",
+          "l1_reactive_power": "L1 reactive power",
+          "l2_reactive_power": "L2 reactive power",
+          "l3_reactive_power": "L3 reactive power",
+          "l1_power_factor": "L1 power factor",
+          "l2_power_factor": "L2 power factor",
+          "l3_power_factor": "L3 power factor",
+          "l1_phase_angle": "L1 phase angle",
+          "l2_phase_angle": "L2 phase angle",
+          "l3_phase_angle": "L3 phase angle",
+          "avg_voltage": "Average voltage L-N",
+          "avg_current": "Average current",
+          "sum_current": "Current sum",
+          "total_power": "Total power",
+          "total_apparent_power": "Total apparent power",
+          "total_reactive_power": "Total reactive power",
+          "total_power_factor": "Total power factor",
+          "total_phase_angle": "Total phase angle",
+          "frequency": "Frequency",
+          "import_energy": "Total import",
+          "export_energy": "Total export",
+          "import_reactive_energy": "Reactive energy import",
+          "export_reactive_energy": "Reactive energy export",
+          "total_power_demand": "Power demand",
+          "max_power_demand": "Maximum power demand",
+          "l1_l2_voltage": "L1-L2 voltage",
+          "l2_l3_voltage": "L2-L3 voltage",
+          "l3_l1_voltage": "L3-L1 voltage",
+          "neutral_current": "Neutral current",
+          "l1_voltage_thd": "L1 voltage THD",
+          "l2_voltage_thd": "L2 voltage THD",
+          "l3_voltage_thd": "L3 voltage THD",
+          "l1_current_thd": "L1 current THD",
+          "l2_current_thd": "L2 current THD",
+          "l3_current_thd": "L3 current THD",
+          "total_energy": "Total energy (import + export)",
+          "l1_import_energy": "L1 import",
+          "l2_import_energy": "L2 import",
+          "l3_import_energy": "L3 import",
+          "l1_export_energy": "L1 export",
+          "l2_export_energy": "L2 export",
+          "l3_export_energy": "L3 export"
+        }
       }
     },
     "error": {
@@ -107,6 +223,226 @@
       "options": {
         "tcp": "Modbus TCP",
         "rtuovertcp": "Modbus RTU over TCP"
+      }
+    },
+    "registers": {
+      "options": {
+        "l1_voltage": "L1 voltage (V, 0x0000)",
+        "l2_voltage": "L2 voltage (V, 0x0002)",
+        "l3_voltage": "L3 voltage (V, 0x0004)",
+        "l1_current": "L1 current (A, 0x0006)",
+        "l2_current": "L2 current (A, 0x0008)",
+        "l3_current": "L3 current (A, 0x000A)",
+        "l1_power": "L1 power (W, 0x000C)",
+        "l2_power": "L2 power (W, 0x000E)",
+        "l3_power": "L3 power (W, 0x0010)",
+        "l1_apparent_power": "L1 apparent power (VA, 0x0012)",
+        "l2_apparent_power": "L2 apparent power (VA, 0x0014)",
+        "l3_apparent_power": "L3 apparent power (VA, 0x0016)",
+        "l1_reactive_power": "L1 reactive power (var, 0x0018)",
+        "l2_reactive_power": "L2 reactive power (var, 0x001A)",
+        "l3_reactive_power": "L3 reactive power (var, 0x001C)",
+        "l1_power_factor": "L1 power factor (-, 0x001E)",
+        "l2_power_factor": "L2 power factor (-, 0x0020)",
+        "l3_power_factor": "L3 power factor (-, 0x0022)",
+        "l1_phase_angle": "L1 phase angle (°, 0x0024)",
+        "l2_phase_angle": "L2 phase angle (°, 0x0026)",
+        "l3_phase_angle": "L3 phase angle (°, 0x0028)",
+        "avg_voltage": "Average voltage L-N (V, 0x002A)",
+        "avg_current": "Average current (A, 0x002E)",
+        "sum_current": "Current sum (A, 0x0030)",
+        "total_power": "Total power (W, 0x0034)",
+        "total_apparent_power": "Total apparent power (VA, 0x0038)",
+        "total_reactive_power": "Total reactive power (var, 0x003C)",
+        "total_power_factor": "Total power factor (-, 0x003E)",
+        "total_phase_angle": "Total phase angle (°, 0x0042)",
+        "frequency": "Frequency (Hz, 0x0046)",
+        "import_energy": "Total import (kWh, 0x0048)",
+        "export_energy": "Total export (kWh, 0x004A)",
+        "import_reactive_energy": "Reactive energy import (kvarh, 0x004C)",
+        "export_reactive_energy": "Reactive energy export (kvarh, 0x004E)",
+        "total_power_demand": "Power demand (W, 0x0054)",
+        "max_power_demand": "Maximum power demand (W, 0x0056)",
+        "l1_l2_voltage": "L1-L2 voltage (V, 0x00C8)",
+        "l2_l3_voltage": "L2-L3 voltage (V, 0x00CA)",
+        "l3_l1_voltage": "L3-L1 voltage (V, 0x00CC)",
+        "neutral_current": "Neutral current (A, 0x00E0)",
+        "l1_voltage_thd": "L1 voltage THD (%, 0x00EA)",
+        "l2_voltage_thd": "L2 voltage THD (%, 0x00EC)",
+        "l3_voltage_thd": "L3 voltage THD (%, 0x00EE)",
+        "l1_current_thd": "L1 current THD (%, 0x00F0)",
+        "l2_current_thd": "L2 current THD (%, 0x00F2)",
+        "l3_current_thd": "L3 current THD (%, 0x00F4)",
+        "total_energy": "Total energy (import + export) (kWh, 0x0156)",
+        "l1_import_energy": "L1 import (kWh, 0x015A)",
+        "l2_import_energy": "L2 import (kWh, 0x015C)",
+        "l3_import_energy": "L3 import (kWh, 0x015E)",
+        "l1_export_energy": "L1 export (kWh, 0x0160)",
+        "l2_export_energy": "L2 export (kWh, 0x0162)",
+        "l3_export_energy": "L3 export (kWh, 0x0164)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "l1_voltage": {
+        "name": "{prefix}L1 voltage"
+      },
+      "l2_voltage": {
+        "name": "{prefix}L2 voltage"
+      },
+      "l3_voltage": {
+        "name": "{prefix}L3 voltage"
+      },
+      "l1_current": {
+        "name": "{prefix}L1 current"
+      },
+      "l2_current": {
+        "name": "{prefix}L2 current"
+      },
+      "l3_current": {
+        "name": "{prefix}L3 current"
+      },
+      "l1_power": {
+        "name": "{prefix}L1 power"
+      },
+      "l2_power": {
+        "name": "{prefix}L2 power"
+      },
+      "l3_power": {
+        "name": "{prefix}L3 power"
+      },
+      "l1_apparent_power": {
+        "name": "{prefix}L1 apparent power"
+      },
+      "l2_apparent_power": {
+        "name": "{prefix}L2 apparent power"
+      },
+      "l3_apparent_power": {
+        "name": "{prefix}L3 apparent power"
+      },
+      "l1_reactive_power": {
+        "name": "{prefix}L1 reactive power"
+      },
+      "l2_reactive_power": {
+        "name": "{prefix}L2 reactive power"
+      },
+      "l3_reactive_power": {
+        "name": "{prefix}L3 reactive power"
+      },
+      "l1_power_factor": {
+        "name": "{prefix}L1 power factor"
+      },
+      "l2_power_factor": {
+        "name": "{prefix}L2 power factor"
+      },
+      "l3_power_factor": {
+        "name": "{prefix}L3 power factor"
+      },
+      "l1_phase_angle": {
+        "name": "{prefix}L1 phase angle"
+      },
+      "l2_phase_angle": {
+        "name": "{prefix}L2 phase angle"
+      },
+      "l3_phase_angle": {
+        "name": "{prefix}L3 phase angle"
+      },
+      "avg_voltage": {
+        "name": "{prefix}Average voltage L-N"
+      },
+      "avg_current": {
+        "name": "{prefix}Average current"
+      },
+      "sum_current": {
+        "name": "{prefix}Current sum"
+      },
+      "total_power": {
+        "name": "{prefix}Total power"
+      },
+      "total_apparent_power": {
+        "name": "{prefix}Total apparent power"
+      },
+      "total_reactive_power": {
+        "name": "{prefix}Total reactive power"
+      },
+      "total_power_factor": {
+        "name": "{prefix}Total power factor"
+      },
+      "total_phase_angle": {
+        "name": "{prefix}Total phase angle"
+      },
+      "frequency": {
+        "name": "{prefix}Frequency"
+      },
+      "import_energy": {
+        "name": "{prefix}Total import"
+      },
+      "export_energy": {
+        "name": "{prefix}Total export"
+      },
+      "import_reactive_energy": {
+        "name": "{prefix}Reactive energy import"
+      },
+      "export_reactive_energy": {
+        "name": "{prefix}Reactive energy export"
+      },
+      "total_power_demand": {
+        "name": "{prefix}Power demand"
+      },
+      "max_power_demand": {
+        "name": "{prefix}Maximum power demand"
+      },
+      "l1_l2_voltage": {
+        "name": "{prefix}L1-L2 voltage"
+      },
+      "l2_l3_voltage": {
+        "name": "{prefix}L2-L3 voltage"
+      },
+      "l3_l1_voltage": {
+        "name": "{prefix}L3-L1 voltage"
+      },
+      "neutral_current": {
+        "name": "{prefix}Neutral current"
+      },
+      "l1_voltage_thd": {
+        "name": "{prefix}L1 voltage THD"
+      },
+      "l2_voltage_thd": {
+        "name": "{prefix}L2 voltage THD"
+      },
+      "l3_voltage_thd": {
+        "name": "{prefix}L3 voltage THD"
+      },
+      "l1_current_thd": {
+        "name": "{prefix}L1 current THD"
+      },
+      "l2_current_thd": {
+        "name": "{prefix}L2 current THD"
+      },
+      "l3_current_thd": {
+        "name": "{prefix}L3 current THD"
+      },
+      "total_energy": {
+        "name": "{prefix}Total energy (import + export)"
+      },
+      "l1_import_energy": {
+        "name": "{prefix}L1 import"
+      },
+      "l2_import_energy": {
+        "name": "{prefix}L2 import"
+      },
+      "l3_import_energy": {
+        "name": "{prefix}L3 import"
+      },
+      "l1_export_energy": {
+        "name": "{prefix}L1 export"
+      },
+      "l2_export_energy": {
+        "name": "{prefix}L2 export"
+      },
+      "l3_export_energy": {
+        "name": "{prefix}L3 export"
       }
     }
   }
