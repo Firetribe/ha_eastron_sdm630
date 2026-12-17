@@ -32,8 +32,9 @@ und Gerätezuordnung. YAML ist nicht mehr nötig.
 Home Assistant neu starten, dann *Einstellungen → Geräte & Dienste → Integration hinzufügen →
 „Eastron SDM630 (Modbus)“*.
 
-**HACS:** Dieses Verzeichnis als GitHub-Repository anlegen und in HACS als
-*Benutzerdefiniertes Repository* (Typ „Integration“) hinzufügen.
+**HACS:** In HACS oben rechts *⋮ → Benutzerdefinierte Repositories* öffnen,
+`https://github.com/Firetribe/ha_eastron_sdm630` mit Typ **Integration** hinzufügen, dann
+„Eastron SDM630 (Modbus)“ herunterladen und HA neu starten.
 
 ## Umstieg von der YAML-Konfiguration (History erhalten)
 
@@ -90,3 +91,16 @@ Mechanismus, den die HA-eigenen Helfer (Ableitung, Integral, Template …) nutze
   nur eine Anfrage pro Zyklus.
 - Direkter Anschluss per USB-RS485 (serielle Schnittstelle) wird nicht unterstützt, nur
   TCP-Gateways.
+
+## Entwicklung
+
+Tests laufen mit `pytest-homeassistant-custom-component` gegen einen simulierten SDM630
+(Python 3.13):
+
+```bash
+python3.13 -m venv .venv && . .venv/bin/activate
+pip install -r requirements_test.txt
+pytest
+```
+
+GitHub Actions prüft bei jedem Push mit *hassfest*, der HACS-Validierung und den Tests.

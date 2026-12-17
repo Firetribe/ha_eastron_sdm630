@@ -1,0 +1,12 @@
+{
+  "domain": "eastron_sdm630",
+  "name": "Eastron SDM630 (Modbus)",
+  "codeowners": ["@Firetribe"],
+  "config_flow": true,
+  "documentation": "https://github.com/Firetribe/ha_eastron_sdm630",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Firetribe/ha_eastron_sdm630/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

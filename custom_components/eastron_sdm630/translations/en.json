@@ -1,0 +1,113 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Eastron SDM630 – connection",
+        "description": "Connection to the meter or Modbus gateway. Register 0x0000 (L1 voltage) is read once on submit.",
+        "data": {
+          "name": "Name",
+          "host": "Host / IP address",
+          "port": "Port",
+          "protocol": "Protocol",
+          "slave": "Slave ID",
+          "timeout": "Timeout (s)",
+          "connect_delay": "Delay after connect (s)"
+        },
+        "data_description": {
+          "protocol": "Modbus TCP for gateways in TCP mode; RTU over TCP for transparent RS485 gateways.",
+          "connect_delay": "Same as `delay` in the YAML modbus config."
+        }
+      },
+      "registers": {
+        "title": "Select values",
+        "description": "One entity is created per selected value.",
+        "data": {
+          "registers": "Values",
+          "scan_interval": "Scan interval"
+        }
+      },
+      "device": {
+        "title": "Device assignment",
+        "description": "Optionally attach the sensors to an existing device (e.g. a heat pump). Leave empty for an own device.",
+        "data": {
+          "device_id": "Existing device",
+          "name_prefix": "Name prefix on foreign device"
+        }
+      },
+      "migrate": {
+        "title": "Take over old YAML sensors",
+        "description": "For each value pick the old YAML modbus sensor. The new entity gets its entity ID, so history, statistics, energy dashboard and InfluxDB continue. Requirement: YAML sensors removed and HA restarted."
+      }
+    },
+    "error": {
+      "cannot_connect": "No response from the meter.",
+      "no_registers": "Select at least one value.",
+      "duplicate_entity": "An old entity was assigned to several values.",
+      "yaml_still_active": "Still provided by YAML: {entities}. Remove the YAML sensors and restart HA first."
+    },
+    "abort": {
+      "already_configured": "This meter is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Eastron SDM630",
+        "menu_options": {
+          "registers": "Values and interval",
+          "device": "Device assignment",
+          "connection": "Connection",
+          "migrate": "Take over old YAML sensors"
+        }
+      },
+      "connection": {
+        "title": "Connection",
+        "data": {
+          "host": "Host / IP address",
+          "port": "Port",
+          "protocol": "Protocol",
+          "slave": "Slave ID",
+          "timeout": "Timeout (s)",
+          "connect_delay": "Delay after connect (s)"
+        }
+      },
+      "registers": {
+        "title": "Select values",
+        "description": "One entity is created per selected value.",
+        "data": {
+          "registers": "Values",
+          "scan_interval": "Scan interval"
+        }
+      },
+      "device": {
+        "title": "Device assignment",
+        "description": "Optionally attach the sensors to an existing device (e.g. a heat pump). Leave empty for an own device.",
+        "data": {
+          "device_id": "Existing device",
+          "name_prefix": "Name prefix on foreign device"
+        }
+      },
+      "migrate": {
+        "title": "Take over old YAML sensors",
+        "description": "For each value pick the old YAML modbus sensor. The new entity gets its entity ID, so history, statistics, energy dashboard and InfluxDB continue. Requirement: YAML sensors removed and HA restarted."
+      }
+    },
+    "error": {
+      "cannot_connect": "No response from the meter.",
+      "no_registers": "Select at least one value.",
+      "duplicate_entity": "An old entity was assigned to several values.",
+      "yaml_still_active": "Still provided by YAML: {entities}. Remove the YAML sensors and restart HA first."
+    },
+    "abort": {
+      "nothing_to_migrate": "Nothing selected, nothing changed."
+    }
+  },
+  "selector": {
+    "protocol": {
+      "options": {
+        "tcp": "Modbus TCP",
+        "rtuovertcp": "Modbus RTU over TCP"
+      }
+    }
+  }
+}

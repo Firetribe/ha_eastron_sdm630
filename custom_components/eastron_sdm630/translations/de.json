@@ -1,0 +1,116 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Eastron SDM630 – Verbindung",
+        "description": "Verbindung zum Zähler bzw. zum Modbus-Gateway. Beim Absenden wird einmal Register 0x0000 (L1-Spannung) gelesen.",
+        "data": {
+          "name": "Name",
+          "host": "Host / IP-Adresse",
+          "port": "Port",
+          "protocol": "Protokoll",
+          "slave": "Slave-ID (Modbus-Adresse)",
+          "timeout": "Timeout (s)",
+          "connect_delay": "Wartezeit nach Verbindungsaufbau (s)"
+        },
+        "data_description": {
+          "protocol": "Modbus TCP für Gateways im TCP-Modus; RTU over TCP für transparente RS485-Gateways.",
+          "connect_delay": "Entspricht `delay` der YAML-Modbus-Konfiguration. Manche Gateways brauchen nach dem Verbindungsaufbau eine Pause."
+        }
+      },
+      "registers": {
+        "title": "Messwerte auswählen",
+        "description": "Für jeden gewählten Messwert wird eine Entität angelegt. Benachbarte Register werden gemeinsam gelesen.",
+        "data": {
+          "registers": "Messwerte",
+          "scan_interval": "Abfrageintervall"
+        }
+      },
+      "device": {
+        "title": "Gerätezuordnung",
+        "description": "Optional: Die Sensoren einem vorhandenen Gerät zuordnen (z. B. der Wärmepumpe). Ohne Auswahl wird ein eigenes Gerät angelegt.",
+        "data": {
+          "device_id": "Vorhandenes Gerät",
+          "name_prefix": "Namenspräfix bei fremdem Gerät"
+        },
+        "data_description": {
+          "name_prefix": "Wird vor jeden Sensornamen gesetzt, damit die Zählerwerte am Gerät erkennbar sind, z. B. „Stromzähler L1 Leistung“."
+        }
+      },
+      "migrate": {
+        "title": "Alte YAML-Sensoren übernehmen",
+        "description": "Optional: Für jeden Messwert den bisherigen Sensor aus der YAML-Modbus-Konfiguration wählen. Die neue Entität bekommt dann genau dessen Entity-ID, sodass Verlauf, Statistik, Energie-Dashboard und InfluxDB weiterlaufen.\n\nVoraussetzung: Die YAML-Sensoren sind bereits entfernt und Home Assistant wurde neu gestartet (sie erscheinen dann als „nicht mehr bereitgestellt“). Der alte Registry-Eintrag wird dabei gelöscht."
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Antwort vom Zähler. Host, Port, Protokoll und Slave-ID prüfen.",
+      "no_registers": "Bitte mindestens einen Messwert wählen.",
+      "duplicate_entity": "Eine alte Entität wurde mehreren Messwerten zugeordnet.",
+      "yaml_still_active": "Diese Sensoren werden noch von der YAML-Konfiguration bereitgestellt: {entities}. Erst die YAML-Sensoren entfernen und HA neu starten."
+    },
+    "abort": {
+      "already_configured": "Dieser Zähler (Host, Port, Slave-ID) ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Eastron SDM630",
+        "menu_options": {
+          "registers": "Messwerte und Intervall",
+          "device": "Gerätezuordnung",
+          "connection": "Verbindung",
+          "migrate": "Alte YAML-Sensoren übernehmen"
+        }
+      },
+      "connection": {
+        "title": "Verbindung",
+        "data": {
+          "host": "Host / IP-Adresse",
+          "port": "Port",
+          "protocol": "Protokoll",
+          "slave": "Slave-ID (Modbus-Adresse)",
+          "timeout": "Timeout (s)",
+          "connect_delay": "Wartezeit nach Verbindungsaufbau (s)"
+        }
+      },
+      "registers": {
+        "title": "Messwerte auswählen",
+        "description": "Abgewählte Messwerte werden samt Entität entfernt (der Verlauf im Recorder bleibt bis zur normalen Bereinigung erhalten).",
+        "data": {
+          "registers": "Messwerte",
+          "scan_interval": "Abfrageintervall"
+        }
+      },
+      "device": {
+        "title": "Gerätezuordnung",
+        "description": "Feld leeren, um wieder ein eigenes Gerät zu verwenden.",
+        "data": {
+          "device_id": "Vorhandenes Gerät",
+          "name_prefix": "Namenspräfix bei fremdem Gerät"
+        }
+      },
+      "migrate": {
+        "title": "Alte YAML-Sensoren übernehmen",
+        "description": "Für jeden Messwert den bisherigen YAML-Modbus-Sensor wählen. Die Entität dieser Integration übernimmt dessen Entity-ID samt Verlauf und Statistik.\n\nVoraussetzung: YAML-Sensoren entfernt und HA neu gestartet."
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Antwort vom Zähler. Host, Port, Protokoll und Slave-ID prüfen.",
+      "no_registers": "Bitte mindestens einen Messwert wählen.",
+      "duplicate_entity": "Eine alte Entität wurde mehreren Messwerten zugeordnet.",
+      "yaml_still_active": "Diese Sensoren werden noch von der YAML-Konfiguration bereitgestellt: {entities}. Erst die YAML-Sensoren entfernen und HA neu starten."
+    },
+    "abort": {
+      "nothing_to_migrate": "Keine Entität ausgewählt, nichts geändert."
+    }
+  },
+  "selector": {
+    "protocol": {
+      "options": {
+        "tcp": "Modbus TCP",
+        "rtuovertcp": "Modbus RTU over TCP"
+      }
+    }
+  }
+}
