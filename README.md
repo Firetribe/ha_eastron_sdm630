@@ -21,12 +21,18 @@ device assignment. No YAML required.
 - Plausibility filter: NaN/Inf values are discarded, energy counters must not decrease or jump by
   more than 1000 kWh (typical SDM read glitches such as "0 kWh" therefore don't end up in the
   statistics). If a lower value persists for 10 polls (meter replacement), it is accepted.
-- No pymodbus: a small built-in Modbus client avoids version conflicts with Home Assistant's own
-  Modbus integration.
+- Uses Home Assistant's own Modbus connections: the meter shows up under *Settings →
+  Connectivity → Modbus*, and other integrations talking to the same gateway share one connection
+  instead of opening their own.
 - Own icon in light and dark variants (`custom_components/eastron_sdm630/brand/`, shown from Home
   Assistant 2026.3 on; SVG sources in `assets/`).
 - Fully translated (English, German): setup dialogs and entity names follow the language of your
   Home Assistant instance, e.g. "L1 voltage" / "L1 Spannung".
+
+## Requirements
+
+Home Assistant **2026.11** or newer (shared Modbus connections and the Connectivity → Modbus
+overview). Version 0.1.0 still works on older releases.
 
 ## Installation
 
@@ -99,10 +105,10 @@ mechanism Home Assistant's own helpers (derivative, integral, template, …) use
 
 ## Development
 
-Tests run with `pytest-homeassistant-custom-component` against a simulated SDM630 (Python 3.13):
+Tests run with `pytest-homeassistant-custom-component` against a simulated SDM630 (Python 3.14):
 
 ```bash
-python3.13 -m venv .venv && . .venv/bin/activate
+python3.14 -m venv .venv && . .venv/bin/activate
 pip install -r requirements_test.txt
 pytest
 ```

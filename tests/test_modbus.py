@@ -1,16 +1,20 @@
-from custom_components.eastron_sdm630.const import PROTOCOL_RTU_OVER_TCP, PROTOCOL_TCP
-from custom_components.eastron_sdm630.modbus import (
-    ModbusClient,
-    ModbusExceptionResponse,
+import pytest
+from homeassistant.components.modbus import async_get_temporary_unit
+from homeassistant.core import HomeAssistant
+from modbus_connection import ModbusExceptionError
+
+from custom_components.eastron_sdm630.connection import (
+    configure_unit,
     decode_float32,
+    modbus_params,
 )
+from custom_components.eastron_sdm630.const import PROTOCOL_RTU_OVER_TCP, PROTOCOL_TCP
 from custom_components.eastron_sdm630.registers import (
+    DEFAULT_REGISTER_KEYS,
     REGISTERS,
     REGISTERS_BY_KEY,
-    DEFAULT_REGISTER_KEYS,
     build_read_blocks,
 )
-import pytest
 
 from .conftest import DEFAULT_VALUES, FakeSDM630
 
@@ -34,21 +38,29 @@ def test_unique_addresses():
 
 
 @pytest.mark.parametrize("rtu", [False, True])
-async def test_client_reads(rtu):
+async def test_reads_through_ha_modbus(hass: HomeAssistant, rtu: bool) -> None:
+    """Registers are read through Home Assistant's shared Modbus connection."""
     meter = FakeSDM630(DEFAULT_VALUES, slave=3, rtu=rtu)
     await meter.start()
-    client = ModbusClient("127.0.0.1", meter.port, PROTOCOL_RTU_OVER_TCP if rtu else PROTOCOL_TCP, 2)
+    conf = {
+        "host": "127.0.0.1",
+        "port": meter.port,
+        "protocol": PROTOCOL_RTU_OVER_TCP if rtu else PROTOCOL_TCP,
+        "timeout": 2,
+        "connect_delay": 0,
+    }
     try:
-        raw = await client.read_input_registers(3, 0, 0x4A)
-        assert round(decode_float32(raw, 0), 1) == 230.1
-        assert round(decode_float32(raw, 0x48), 2) == 12345.67
-        with pytest.raises(ModbusExceptionResponse):
-            await client.read_input_registers(3, 0, 100)
-        # Connection stays usable after an exception
-        raw = await client.read_input_registers(3, 0x46, 2)
-        assert round(decode_float32(raw, 0), 2) == 50.01
+        async with async_get_temporary_unit(hass, modbus_params(conf), 3) as unit:
+            configure_unit(unit, conf)
+            raw = await unit.read_input_registers(0, 0x4A)
+            assert round(decode_float32(raw, 0), 1) == 230.1
+            assert round(decode_float32(raw, 0x48), 2) == 12345.67
+            with pytest.raises(ModbusExceptionError):
+                await unit.read_input_registers(0, 100)
+            # Connection stays usable after an exception
+            raw = await unit.read_input_registers(0x46, 2)
+            assert round(decode_float32(raw, 0), 2) == 50.01
     finally:
-        await client.close()
         await meter.stop()
 
 
