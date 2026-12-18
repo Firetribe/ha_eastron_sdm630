@@ -68,8 +68,14 @@ def _connection_schema(defaults: dict[str, Any], with_name: bool) -> vol.Schema:
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
+            # Plain number box: with min/max alone the frontend would render a slider.
             vol.Required(CONF_SLAVE, default=defaults.get(CONF_SLAVE, DEFAULT_SLAVE)): vol.All(
-                vol.Coerce(int), vol.Range(min=1, max=247)
+                selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1, max=247, step=1, mode=selector.NumberSelectorMode.BOX
+                    )
+                ),
+                vol.Coerce(int),
             ),
             vol.Required(
                 CONF_TIMEOUT, default=defaults.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)
