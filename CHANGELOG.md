@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-18
+
+### Changed
+
+- The meter's slave ID (Modbus address) is now entered in a number field instead of a slider,
+  both during setup and in the options.
+
 ## [0.1.1] - 2026-12-17
 
 ### Changed
@@ -47,5 +54,6 @@ First public version.
 - Own icon in light and dark variants (shown from Home Assistant 2026.3 on).
 - Tests with a simulated SDM630, GitHub Actions for hassfest, HACS validation and tests.
 
+[0.1.2]: https://github.com/Firetribe/ha_eastron_sdm630/releases/tag/v0.1.2
 [0.1.1]: https://github.com/Firetribe/ha_eastron_sdm630/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Firetribe/ha_eastron_sdm630/releases/tag/v0.1.0

@@ -4,9 +4,15 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+try:  # Home Assistant 2026.10+ serializes flow schemas with probatio
+    from probatio import to_field_list as serialize_schema
+except ImportError:  # older Home Assistant
+    from voluptuous_serialize import convert as serialize_schema
 
 from custom_components.eastron_sdm630.const import (
     CONF_CONNECT_DELAY,
@@ -60,6 +66,29 @@ async def test_cannot_connect(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_configure(result["flow_id"], _conn(1))
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_slave_address_is_number_box(hass: HomeAssistant, fake_meter) -> None:
+    """The meter address is a plain number input (no slider) and is stored as int."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    fields = serialize_schema(result["data_schema"], custom_serializer=cv.custom_serializer)
+    slave = next(f for f in fields if f["name"] == CONF_SLAVE)
+    assert slave["selector"]["number"]["mode"] == "box"
+
+    # The frontend may send the number as float; unique ID and data must stay integer.
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], _conn(fake_meter.port) | {CONF_SLAVE: 1.0})
+    assert result["step_id"] == "registers"
+    flow = hass.config_entries.flow.async_get(result["flow_id"])
+    assert flow["context"]["unique_id"] == f"127.0.0.1:{fake_meter.port}:1"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_REGISTERS: KEYS, CONF_SCAN_INTERVAL: 5}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    slave_value = result["data"][CONF_SLAVE]
+    assert slave_value == 1 and isinstance(slave_value, int)
+    await hass.async_block_till_done()
 
 
 async def test_full_flow_with_device_and_migration(hass: HomeAssistant, fake_meter) -> None:
